@@ -120,6 +120,15 @@ export class CarScene {
     c.addEventListener('start', () => { G.userAt = performance.now(); G.dragging = true; G.homing = false; });
     c.addEventListener('end', () => { G.userAt = performance.now(); G.dragging = false; });
 
+    // tocar no Wall Connector abre o painel dele (Diogo, 10/12/2026). Só um toque: arrastar continua a rodar o carro
+    let dn = null;
+    canvas.addEventListener('pointerdown', e => { dn = e.isPrimary && !e.button ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; });
+    canvas.addEventListener('click', e => {
+      if (!dn || Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 8 || e.timeStamp - dn.t > 700) return;
+      if (this._tappable() && this._hitCharger(e.clientX, e.clientY, true)) this.opts.onCharger();
+    });
+    canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) canvas.style.cursor = this._tappable() && this._hitCharger(e.clientX, e.clientY) ? 'pointer' : ''; });
+
     this._tmp = new THREE.Vector3(); this._camDir = new THREE.Vector3(); this._lastCam = new THREE.Matrix4();
     this.load();
   }
@@ -645,9 +654,20 @@ export class CarScene {
     }
     led.visible = false;
     const fb = lbox(face), hb = lbox(body);
-    G.wc = { R, wc, handle, coil, leds, cin: new THREE.Vector3(0, fb.min.y + .004, .05), cout: new THREE.Vector3(0, hb.min.y, 0),
+    G.wc = { R, wc, handle, coil, leds, hit: new THREE.Box3().setFromObject(R).expandByScalar(.06), cin: new THREE.Vector3(0, fb.min.y + .004, .05), cout: new THREE.Vector3(0, hb.min.y, 0),
       home: { parent: handle.parent, p: handle.position.clone(), q: handle.quaternion.clone(), s: handle.scale.clone() }, port: G.portSpot ||= this._wcPortSpot(), mat: coil.material };
     this._wcApply();
+  }
+  _tappable() { return !!(this.opts.onCharger && this.opts.chargerTap && this.opts.chargerTap()); }
+  // o ponto do ecrã calha no Wall Connector? (caixa à volta dele, com folga para o dedo); exact: confirma que o carro não está à frente
+  _hitCharger(cx, cy, exact) {
+    const G = this.G, W = G.wc; if (!W || !W.R.visible) return false;
+    const r = this.canvas.getBoundingClientRect(), ray = this._ray ||= new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, 1 - (cy - r.top) / r.height * 2), this.camera);
+    const p = ray.ray.intersectBox(W.hit, new THREE.Vector3()); if (!p) return false;
+    if (!exact) return true;
+    const car = ray.intersectObject(G.car, true)[0];
+    return !car || car.distance > p.distanceTo(ray.ray.origin);
   }
   _wcApply() {
     const G = this.G, W = G.wc, s = this.state.wc || {}; if (!W) return;

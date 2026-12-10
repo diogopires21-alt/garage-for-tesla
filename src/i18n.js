@@ -22,6 +22,8 @@ const STR = {
     ed_auto: 'Follow Home Assistant', ed_light: 'Light', ed_dark: 'Dark', ed_height: 'Height (optional, e.g. 720px)', ed_feedback: 'Show "Suggest an idea" and "Report a problem"', fb_idea: 'Suggest an idea', fb_bug: 'Report a problem',
     pearl_white: 'Pearl White', stealth_grey: 'Stealth Grey', quicksilver: 'Quicksilver', diamond_black: 'Diamond Black', solid_black: 'Solid Black', ultra_red: 'Ultra Red', deep_blue: 'Deep Blue', marine_blue: 'Marine Blue', red_multicoat: 'Red Multi-Coat', midnight_silver: 'Midnight Silver', silver_metallic: 'Silver Metallic', glacier_blue: 'Glacier Blue', frost_blue: 'Frost Blue', lunar_silver: 'Lunar Silver', coastal_blue: 'Coastal Blue', midnight_cherry: 'Midnight Cherry Red',
     menu_title: 'Controls', not_affiliated: 'Not affiliated with Tesla, Inc.', off_short: 'Off',
+    menu_edit: 'Reorder', menu_done: 'Done', menu_reset: 'Reset', menu_drag: 'Drag to reorder',
+    wc_session: 'Last session', wc_total: 'Total', wc_t_pcb: 'Board temperature', wc_t_handle: 'Handle temperature', wc_t_mcu: 'Processor temperature', wc_cur: 'Current', wc_volt: 'Voltage', wc_power: 'Power',
   },
   pt: {
     sc_climate: 'Clima', sc_windows: 'Janelas', sec_security: 'Segurança', sec_climate: 'Clima', sec_charging: 'Carregamento', sec_access: 'Portas e janelas', sec_actions: 'Ações rápidas',
@@ -46,6 +48,8 @@ const STR = {
     ed_auto: 'Igual ao Home Assistant', ed_light: 'Claro', ed_dark: 'Escuro', ed_height: 'Altura (opcional, ex.: 720px)', ed_feedback: 'Mostrar "Dar sugestão" e "Reportar problema"', fb_idea: 'Dar sugestão', fb_bug: 'Reportar problema',
     pearl_white: 'Branco Pérola', stealth_grey: 'Cinzento Stealth', quicksilver: 'Quicksilver', diamond_black: 'Preto Diamante', solid_black: 'Preto Sólido', ultra_red: 'Vermelho Ultra', deep_blue: 'Azul Profundo', marine_blue: 'Azul Marinho', red_multicoat: 'Vermelho Multicamada', midnight_silver: 'Prateado Meia-Noite', silver_metallic: 'Prateado Metalizado', glacier_blue: 'Azul Glaciar', frost_blue: 'Azul Gelo', lunar_silver: 'Prateado Lunar', coastal_blue: 'Azul Costeiro', midnight_cherry: 'Vermelho Cereja Meia-Noite',
     menu_title: 'Controlos', not_affiliated: 'Sem ligação à Tesla, Inc.', off_short: 'Desl.',
+    menu_edit: 'Ordenar', menu_done: 'Concluído', menu_reset: 'Repor', menu_drag: 'Arrastar para ordenar',
+    wc_session: 'Última sessão', wc_total: 'Total', wc_t_pcb: 'Temperatura da placa', wc_t_handle: 'Temperatura da pega', wc_t_mcu: 'Temperatura do processador', wc_cur: 'Corrente', wc_volt: 'Tensão', wc_power: 'Potência',
   },
   // alemão: tradução enviada por dedeyo no pedido #2 (29/11/2026), revista
   de: {
@@ -71,6 +75,8 @@ const STR = {
     ed_auto: 'Wie Home Assistant', ed_light: 'Hell', ed_dark: 'Dunkel', ed_height: 'Höhe (optional, z. B. 720px)', ed_feedback: '"Idee vorschlagen" und "Problem melden" anzeigen', fb_idea: 'Idee vorschlagen', fb_bug: 'Problem melden',
     pearl_white: 'Pearl White', stealth_grey: 'Stealth Grey', quicksilver: 'Quicksilver', diamond_black: 'Diamond Black', solid_black: 'Solid Black', ultra_red: 'Ultra Red', deep_blue: 'Deep Blue', marine_blue: 'Marine Blue', red_multicoat: 'Red Multi-Coat', midnight_silver: 'Midnight Silver', silver_metallic: 'Silver Metallic', glacier_blue: 'Glacier Blue', frost_blue: 'Frost Blue', lunar_silver: 'Lunar Silver', coastal_blue: 'Coastal Blue', midnight_cherry: 'Midnight Cherry Red',
     menu_title: 'Steuerung', not_affiliated: 'Nicht mit Tesla, Inc. verbunden', off_short: 'Aus',
+    menu_edit: 'Anordnen', menu_done: 'Fertig', menu_reset: 'Zurücksetzen', menu_drag: 'Zum Anordnen ziehen',
+    wc_session: 'Letzte Ladung', wc_total: 'Gesamt', wc_t_pcb: 'Platinentemperatur', wc_t_handle: 'Steckertemperatur', wc_t_mcu: 'Prozessortemperatur', wc_cur: 'Strom', wc_volt: 'Spannung', wc_power: 'Leistung',
   },
 };
 

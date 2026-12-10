@@ -215,6 +215,18 @@ function setup() {   // (re)cria as entidades da integração escolhida
   }
 }
 setup();
+// Wall Connector (integração local "Tesla Wall Connector"), com nomes e valores parecidos com os do HA do Diogo; ?wcd=0: sem a integração; ?wcd=3: três fases
+const WCD = q.get('wcd') || '1', WCP = 'tesla_wall_connector_';
+function setupWC() {
+  if (WCD === '0') return;
+  const cs = states['sensor.' + P + 'a_carregar'] || states['sensor.' + TP + 'charging_state'], cb = states['binary_sensor.' + P + 'charger'];
+  const on = String(cs ? cs.state : cb ? cb.attributes.charging_state : 'disconnected').toLowerCase(), ch = on === 'charging' && !FAST, plug = on !== 'disconnected' && !FAST, tri = WCD === '3';
+  const add = (o, tk, st, u, dc) => { const id = 'sensor.' + WCP + o; states[id] = { entity_id: id, state: String(st), attributes: u ? { unit_of_measurement: u, device_class: dc } : {}, last_changed: '', last_updated: '' }; entities[id] = { entity_id: id, device_id: 'dev_wc', translation_key: tk, platform: 'tesla_wall_connector' }; };
+  add('estado', 'status', ch ? 'charging' : plug ? 'connected' : 'not_connected');
+  add('energia_da_sessao', 'session_energy_wh', ch ? '22.4' : '24.81', 'kWh', 'energy'); add('energia', 'energy_kwh', '6155.21', 'kWh', 'energy');
+  add('temperatura_da_pcb', 'pcba_temp_c', ch ? '38.6' : '25.1', '°C', 'temperature'); add('temperatura_da_pega', 'handle_temp_c', ch ? '31.2' : '21.2', '°C', 'temperature'); add('temperatura_do_mcu', 'mcu_temp_c', ch ? '45.3' : '32.3', '°C', 'temperature');
+  ['a', 'b', 'c'].forEach((f, i) => { const act = ch && (!i || tri); add('corrente_da_fase_' + f, `current_${f}_a`, act ? '15.9' : i ? '0.0' : '0.4', 'A', 'current'); add('tensao_da_fase_' + f, `voltage_${f}_v`, act ? '231.4' : i ? '0.0' : '3.1', 'V', 'voltage'); });
+}
 const log = [];
 // ?lag=segundos: atraso da Tesla Custom a mostrar o novo estado do clima (no mockup, 30 s com a opção Tesla Custom)
 let LAG = (+q.get('lag') || 0) * 1000, lagT;
@@ -243,12 +255,33 @@ function view(s) {
 const UNITS = () => IMP
   ? { length: 'mi', temperature: '°F', pressure: 'psi', mass: 'lb', volume: 'gal', wind_speed: 'mph', accumulated_precipitation: 'in' }
   : { length: 'km', temperature: '°C', pressure: 'Pa', mass: 'g', volume: 'L', wind_speed: 'm/s', accumulated_precipitation: 'mm' };
+// como o HA: traduz os estados e junta a unidade
+const WORDS = {
+  pt: { home: 'Casa', not_connected: 'Não ligado', connected: 'Ligado', charging: 'A carregar', disconnected: 'Desligado', on: 'Ligado', off: 'Desligado', p: 'Estacionado', stopped: 'Parado' },
+  de: { home: 'Zuhause', not_connected: 'Nicht verbunden', connected: 'Verbunden', charging: 'Lädt' },
+  en: { home: 'Home', not_connected: 'Not connected', connected: 'Connected', charging: 'Charging', disconnected: 'Disconnected', on: 'On', off: 'Off', p: 'Parked', stopped: 'Stopped' } };
+function fmtState(s) {
+  const L = isPT() ? 'pt' : isDE() ? 'de' : 'en', u = s.attributes.unit_of_measurement, n = parseFloat(s.state);
+  if (u && !isNaN(n)) return new Intl.NumberFormat(LANG, { maximumFractionDigits: /wall_connector_energia/.test(s.entity_id) ? 2 : 1 }).format(n) + ' ' + u;
+  return WORDS[L][String(s.state).toLowerCase()] || s.state;
+}
 function push() {
+  setupWC();
   hass = { states: Object.fromEntries(Object.entries(states).map(([k, s]) => [k, view(s)])), entities, config: { version: '2026.11.2', unit_system: UNITS() }, devices: {
       ...(INTEG !== 'teslamate' ? { [DEV]: { id: DEV, name: 'K.I.T.T.', name_by_user: q.get('name') || 'K.I.T.T.', manufacturer: 'Tesla', model: 'Model 3' } } : {}),
       ...(INTEG === 'teslamate' || INTEG === 'fleet_tm' ? { [TM]: { id: TM, name: 'K.I.T.T.', name_by_user: null, manufacturer: 'Tesla', model: 'Model 3 LR' } } : {}) },
     locale: { language: LANG }, language: LANG, themes: { darkMode: q.get('theme') !== 'light' },
-    formatEntityState: s => s.state === 'home' ? (isPT() ? 'Casa' : isDE() ? 'Zuhause' : 'Home') : s.state,
+    formatEntityState: fmtState,
+    user: { id: 'sim' },
+    // dados do utilizador do HA (a ordem do menu); aqui ficam no navegador
+    callWS: async m => {
+      const k = 'gft-sim-' + m.key;
+      try {
+        if (m.type === 'frontend/get_user_data') return { value: JSON.parse(localStorage.getItem(k)) };
+        if (m.type === 'frontend/set_user_data') { localStorage.setItem(k, JSON.stringify(m.value)); return null; }
+      } catch (e) { return { value: null }; }
+      throw new Error('unknown command');
+    },
     callService: async (d, s, data) => {
       log.push([d, s, data]); await new Promise(r => setTimeout(r, 500));
       const id = data.entity_id, cur = states[id]; if (!cur) return;
@@ -279,6 +312,41 @@ card.setConfig({ car_model: MODEL, color: q.get('color') || 'pearl_white', inter
 push();
 document.getElementById('app').appendChild(card);
 window.__card = card;
+
+// imitação da janela "mais informações" do HA (a verdadeira é do próprio HA): valor + gráfico das últimas 24 h, com dados inventados
+const MI_NAMES = { nivel_da_bateria: 'Nível da bateria', autonomia_da_bateria: 'Autonomia da bateria', odometro: 'Odómetro', temperatura_interior: 'Temperatura interior', temperatura_exterior: 'Temperatura exterior', localizacao: 'Localização', estado_da_caixa: 'Estado da caixa', a_carregar: 'Estado da carga', estado: 'Estado',
+  energia_da_sessao: 'Energia da sessão', energia: 'Energia total', temperatura_da_pcb: 'Temperatura da placa', temperatura_da_pega: 'Temperatura da pega', temperatura_do_mcu: 'Temperatura do processador', tensao_da_fase_a: 'Tensão da fase A',
+  pressao_do_pneu_dianteiro_esquerdo: 'Pressão do pneu dianteiro esquerdo', pressao_do_pneu_dianteiro_direito: 'Pressão do pneu dianteiro direito', pressao_do_pneu_traseiro_esquerdo: 'Pressão do pneu traseiro esquerdo', pressao_do_pneu_traseiro_direito: 'Pressão do pneu traseiro direito' };
+window.__more = [];
+document.addEventListener('hass-more-info', ev => {
+  const id = ev.detail.entityId, s = hass.states[id]; window.__more.push(id); if (!s) return;
+  const obj = id.split('.')[1].replace(P, '').replace(WCP, '').replace(TP, ''), pretty = obj.replace(/_/g, ' '), name = MI_NAMES[obj] || pretty[0].toUpperCase() + pretty.slice(1);
+  const n = parseFloat(s.state), num = !isNaN(n) && !!s.attributes.unit_of_measurement, dk = !document.body.classList.contains('light') && q.get('theme') !== 'light';
+  const C = dk ? { bg: '#1c1c1e', fg: '#f2f2f2', s: '#9aa0a8', l: '#3a3a3d' } : { bg: '#fff', fg: '#1b1d20', s: '#5b626b', l: '#e2e4e8' };
+  const W = innerWidth < 640 ? 340 : 520, H = 190, N = 97;   // no telemóvel o gráfico é mais estreito (senão as letras ficam minúsculas)
+  const steps = (k, pts) => { let i = 0; while (i < pts.length - 2 && k > pts[i + 1][0]) i++; const [a, b] = [pts[i], pts[i + 1]]; return a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (k - a[0]) / (b[0] - a[0]))); };
+  const f = k => {
+    if (/bateria|battery/.test(obj)) return n * steps(k, [[0, .8], [.12, .8], [.2, .62], [.4, .6], [.48, .42], [.55, .42], [.8, 1.03], [.85, 1.03], [.9, 1], [1, 1]]);   // viagem, viagem, carga à noite
+    if (/odomet/.test(obj)) return n - steps(k, [[0, 74], [.12, 74], [.2, 41], [.4, 41], [.48, 7], [.85, 7], [.9, 0], [1, 0]]);
+    if (/^energia$/.test(obj)) return n - steps(k, [[0, 25], [.55, 25], [.8, 0], [1, 0]]);
+    if (/energia|energy/.test(obj)) return k < .55 ? n * .72 : n * steps(k, [[.55, 0], [.8, 1], [1, 1]]);
+    if (/temp/.test(obj)) return n + (3.5 * Math.sin(k * 6.3 + 1) + .4 * Math.sin(k * 31)) * (1 - k ** 6);
+    if (/pneu|tpms/.test(obj)) return n + .06 * Math.sin(k * 6.3 + 1) * (1 - k ** 6);
+    return n * (.8 + .2 * k ** 4 + .06 * Math.sin(k * 12) * (1 - k));
+  };
+  let g;
+  if (num) {
+    const v = [...Array(N)].map((_, i) => f(i / (N - 1))), lo = Math.min(...v), hi = Math.max(...v), pad = (hi - lo) * .12 || 1;
+    const y = x => 10 + (H - 40) * (1 - (x - lo + pad) / (hi - lo + 2 * pad)), X = i => 62 + (W - 72) * i / (N - 1);
+    const fm = x => new Intl.NumberFormat(LANG, { maximumFractionDigits: hi - lo < 3 ? 2 : 0 }).format(x);
+    g = [lo, (lo + hi) / 2, hi].map(x => `<line x1="62" x2="${W - 10}" y1="${y(x)}" y2="${y(x)}" stroke="${C.l}"/><text x="56" y="${y(x) + 4}" font-size="12" text-anchor="end" fill="${C.s}">${fm(x)}</text>`).join('') + `<polyline fill="none" stroke="#03a9f4" stroke-width="2" points="${v.map((x, i) => X(i) + ',' + y(x)).join(' ')}"/>`;
+  } else g = [['#4caf50', 0, .33], ['#7e57c2', .33, .41], ['#4caf50', .41, .74], ['#7e57c2', .74, .8], ['#4caf50', .8, 1]].map(([c, a, b]) => `<rect x="${62 + (W - 72) * a}" y="70" width="${(W - 72) * (b - a) - 1}" height="34" fill="${c}" rx="2"/>`).join('');
+  g += ['-24 h', '-18 h', '-12 h', '-6 h', isPT() ? 'agora' : 'now'].map((x, i) => `<text x="${62 + (W - 72) * i / 4}" y="${H - 6}" font-size="12" text-anchor="${i === 4 ? 'end' : 'middle'}" fill="${C.s}">${x}</text>`).join('');
+  const o = document.createElement('div'); o.id = 'mimock'; o.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow:hidden;font-family:Roboto,-apple-system,"Segoe UI",sans-serif';
+  o.innerHTML = `<div style="flex:0 1 580px;min-width:0;max-width:calc(100vw - 32px);box-sizing:border-box;padding:20px;border-radius:24px;background:${C.bg};color:${C.fg}"><div style="display:flex;align-items:center;gap:12px"><button style="all:unset;cursor:pointer;width:40px;height:40px;text-align:center;font-size:20px" aria-label="${isPT() ? 'Fechar' : 'Close'}">✕</button><div style="font-size:20px">${name}</div></div><div style="font-size:32px;margin:16px 4px 8px">${fmtState(s)}</div><div style="font-size:14px;color:${C.s};margin:0 4px 4px">${isPT() ? 'Histórico' : 'History'}</div><svg viewBox="0 0 ${W} ${H}" width="100%" style="width:100%;min-width:0;max-width:100%;display:block">${g}</svg><div style="margin-top:12px;font-size:12.5px;color:${C.s}">${isPT() ? 'Imitação, com dados inventados. No HA abre a janela do próprio HA, com o teu histórico.' : 'Imitation with made-up data. In HA this opens Home Assistant’s own window, with your history.'}</div></div>`;
+  o.onclick = e => { if (e.target === o || e.target.closest('button')) o.remove(); };
+  document.body.appendChild(o);
+});
 
 // editor do cartão num painel por cima (mockup: opção "Editor"; teste: ?ed=1)
 const edPanel = document.createElement('div'); edPanel.id = 'edpanel'; edPanel.style.display = 'none';

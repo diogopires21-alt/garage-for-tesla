@@ -181,10 +181,51 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .sheet .no{background:var(--row2);color:var(--fg)}
 .sheet .yes{background:var(--fg);color:var(--panel)}
 .sheet .yes:hover{filter:brightness(1.08)}
-.root.narrow .scrim{grid-template-columns:1fr}
+.root.narrow .scrim{grid-template-columns:minmax(0,1fr)}
 .root.narrow .sheet{align-self:center;margin:0}
 .toast{position:absolute;left:50%;bottom:120px;transform:translate(-50%,10px);padding:10px 16px;border-radius:99px;background:var(--fg);color:var(--panel);font-size:14px;font-weight:600;opacity:0;transition:all .3s var(--ease);pointer-events:none;z-index:6}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* informações com histórico: um toque abre a janela do próprio HA. A folga dá área ao dedo sem mexer no desenho */
+.mi[data-mi]{pointer-events:auto;cursor:pointer;padding:5px 4px;margin:-5px -4px;border-radius:8px;transition:opacity .15s;-webkit-tap-highlight-color:transparent}
+.mi[data-mi]:active{opacity:.55}
+@media(hover:hover){.mi[data-mi]:hover{opacity:.75}}
+.mi:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent)}
+.batt .b1{display:inline-flex;align-items:center;gap:10px}
+.odo{justify-self:start}
+.alert.mi[data-mi]{padding:0 12px;margin:0;border-radius:99px}
+
+/* ordenar o menu (lápis ao lado do título): pegas para arrastar, sem comandos */
+.menu .mh h2{flex:1;min-width:0}
+.menu .mh .ed{position:relative;width:32px;height:32px;border-radius:50%;background:var(--tile);display:grid;place-items:center;flex:none}
+.menu .mh .ed:after{content:"";position:absolute;inset:-6px}
+.menu .mh .ed ha-icon{--mdc-icon-size:17px}
+.root.light .menu .mh .ed{background:rgba(120,120,128,.14)}
+.menu .mh .mb{flex:none;height:32px;padding:0 12px;border-radius:99px;font-size:13.5px;font-weight:600;background:var(--tile-on);border:1px solid var(--tile-b)}
+.menu .mh .mb.ok{background:var(--blue);border-color:transparent;color:#fff}
+.hdl{order:2;flex:none;width:44px;height:40px;margin:-4px -8px -4px 0;display:grid;place-items:center;border-radius:12px;color:var(--fg2);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.hdl:active{cursor:grabbing}
+.sec>.st .hdl{margin:-10px -1px -10px 0}
+.menu.edit .sec,.menu.edit .row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.menu.edit .drag{z-index:2;position:relative;border-radius:18px;background:var(--row);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.menu.edit .sec.drag{box-shadow:0 0 0 8px var(--row),0 10px 28px 8px rgba(0,0,0,.35)}
+.menu.secdrag .grp{display:none}
+
+/* painel do Wall Connector */
+.wcs .sheet{outline:none;max-height:calc(100% - 56px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:16px}
+.wcs .wh{display:flex;align-items:center;gap:10px;margin:0 2px 12px}
+.wcs .wh>ha-icon{color:var(--fg2)}
+.wcs .wh b{flex:1;min-width:0}
+.wcs .st{flex:none;height:30px;padding:0 12px;border-radius:99px;background:var(--row2);font-size:13px;font-weight:600}
+.wcs .x{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--row2)}
+.wcs .x ha-icon{--mdc-icon-size:18px}
+.wcs .list{border-radius:16px;background:var(--row);overflow:hidden}
+.wcs .wr{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 14px;text-align:left;font-size:15px}
+.wcs .wr+.wr{border-top:1px solid var(--sep)}
+.wcs .wr:active{background:var(--row2)}
+.wcs .wr ha-icon{--mdc-icon-size:20px;color:var(--fg2)}
+.wcs .wr .l{flex:1;min-width:0}
+.wcs .wr .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* ecrãs estreitos: menu por baixo */
 .root.narrow{--menu-w:0px;grid-template-columns:1fr;grid-template-rows:1fr;height:var(--gft-h,var(--gft-fit,calc(100dvh - var(--header-height,56px))));min-height:480px}

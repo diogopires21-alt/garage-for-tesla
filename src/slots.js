@@ -199,6 +199,33 @@ export function detectEntities(hass, deviceId) {
   return out;
 }
 
+// Wall Connector: o painel que abre ao tocar no carregador 3D (como o separador "Garagem" do dashboard do Diogo, 10/12/2026).
+// [chave, translation_key, object_id, ícone]. Integração "Tesla Wall Connector" (local) ou, sem ela, o Wall Connector do Tessie/Teslemetry/Tesla Fleet.
+export const WC_ROWS = [
+  ['session', /^session_energy_wh$/, /_session_energy$/, 'mdi:battery-charging-high'],
+  ['total', /^energy_kwh$/i, /wall_connector_(lifetime_)?energy$/, 'mdi:home-battery'],
+  ['t_pcb', /^pcba_temp_c$/, /_pcb_temperature$/, 'mdi:thermometer'],
+  ['t_handle', /^handle_temp_c$/, /_handle_temperature$/, 'mdi:ev-plug-type2'],
+  ['t_mcu', /^mcu_temp_c$/, /_mcu_temperature$/, 'mdi:chip'],
+  ['cur_a', /^current_a_a$/, /_phase_a_current$/, 'mdi:current-ac'], ['cur_b', /^current_b_a$/, /_phase_b_current$/, 'mdi:current-ac'], ['cur_c', /^current_c_a$/, /_phase_c_current$/, 'mdi:current-ac'],
+  ['volt_a', /^voltage_a_v$/, /_phase_a_voltage$/, 'mdi:sine-wave'], ['volt_b', /^voltage_b_v$/, /_phase_b_voltage$/, 'mdi:sine-wave'], ['volt_c', /^voltage_c_v$/, /_phase_c_voltage$/, 'mdi:sine-wave'],
+  ['power', /^wall_connector_power$/, null, 'mdi:flash'],
+];
+// wanted: entidade indicada à mão em entities: wall_connector (escolhe o aparelho quando há mais de um)
+export function findWallConnector(hass, wanted) {
+  const all = Object.values((hass && hass.entities) || {}), wd = wanted && hass.entities && hass.entities[wanted];
+  const isSensor = e => e.entity_id.startsWith('sensor.');
+  const hit = all.find(e => isSensor(e) && e.platform === 'tesla_wall_connector') || all.find(e => isSensor(e) && /^wall_connector_(power|state)$/.test(e.translation_key || ''));
+  const dev = (wd && wd.device_id) || (hit && hit.device_id);
+  if (!dev) return null;
+  const ents = all.filter(e => e.device_id === dev && isSensor(e));
+  const find = (tk, re) => (ents.find(e => tk.test(e.translation_key || '')) || (re && ents.find(e => re.test(e.entity_id))) || {}).entity_id;
+  const rows = {};
+  for (const [k, tk, re] of WC_ROWS) { const id = find(tk, re); if (id) rows[k] = id; }
+  const status = find(/^(status|wall_connector_state)$/, /_status$/);
+  return status || Object.keys(rows).length ? { status, rows } : null;
+}
+
 // Primeiro carro Tesla no HA (para funcionar sem configuração)
 export function findTeslaVehicle(hass) {
   if (!hass || !hass.devices) return null;
