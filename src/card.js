@@ -99,13 +99,13 @@ class GarageForTeslaCard extends HTMLElement {
       </div></ha-card>`;
     const $ = s => sr.querySelector(s);
     this.$ = { root: $('.root'), stage: $('.stage'), canvas: $('canvas'), loading: $('.loading'), name: $('.name'), batt: $('.batt'), fill: $('.fill'), pct: $('.pct'), rng: $('.rng'),
-      status: $('.status'), temps: $('.temps'), alerts: $('.alerts'), tags: $('.tags'), odo: $('.odo'), shortcuts: $('.shortcuts'), tyres: $('.tyres'), menu: $('.menu'),
+      status: $('.status'), temps: $('.temps'), alerts: $('.alerts'), tags: $('.tags'), odo: $('.odo'), shortcuts: $('.shortcuts'), tyres: $('.tyres'), menu: $('.menu'), menuBtn: $('.menubtn'),
       scrim: $('.scrim'), wcs: $('.wcs'), batt1: $('.b1'), toast: $('.toast'), foot: $('.foot') };
     this.$.scrim.querySelector('.no').onclick = () => this._closeConfirm(false);
     this.$.scrim.querySelector('.yes').onclick = () => this._closeConfirm(true);
     this.$.scrim.onclick = e => { if (e.target === this.$.scrim) this._closeConfirm(false); };
     this.$.scrim.addEventListener('keydown', e => { if (e.key === 'Escape') this._closeConfirm(false); });
-    sr.querySelector('.menubtn').onclick = () => this._menu(true);
+    this.$.menuBtn.onclick = () => this._menu(true);
     sr.querySelector('.mscrim').onclick = () => this._menu(false);
     // informações com histórico e linhas do painel do Wall Connector: um só ouvinte (o conteúdo é refeito quando os valores mudam)
     const more = e => { const el = e.target.closest && e.target.closest('[data-mi],[data-id]'); if (el) { e.preventDefault(); this._more(el.dataset.id || this._ent(el.dataset.mi)); } };
@@ -207,6 +207,7 @@ class GarageForTeslaCard extends HTMLElement {
     if (this._scene && !this._scene.failed) { this._scene.setTheme(dark); this._scene.setPaint(paint); this._scene.setInterior(c.interior === 'black' ? 'black' : 'white'); this._scene.setFloorVivid && this._scene.setFloorVivid(!dark && !!bg.vivid); }
 
     if (!this._device || !Object.keys(this._map).length) {
+      this.$.menuBtn.hidden = false; // The menu contains the car setup message.
       if (this._structKey !== 'empty') { this._structKey = 'empty'; this.$.menu.innerHTML = `<div class="empty">${esc(this._t('no_car'))}</div>`; this._feedback(this.$.menu); }
       this.$.name.textContent = c.name || 'Tesla';
       return;
@@ -489,7 +490,7 @@ class GarageForTeslaCard extends HTMLElement {
   // (a climatização nos atalhos deixa no menu só a temperatura)
   _menuKeys() {
     const c = this._config, sc = this._shortcutKeys();
-    const base = Array.isArray(c.menu) ? c.menu.filter(k => SLOTS[k] && this._ent(k)) : Object.keys(SLOTS).filter(k => SLOTS[k].kind === 'action' && this._ent(k) && !this._hiddenByDefault(k));
+    const base = Array.isArray(c.menu) ? c.menu.filter(k => SLOTS[k]?.kind === 'action' && this._ent(k)) : Object.keys(SLOTS).filter(k => SLOTS[k].kind === 'action' && this._ent(k) && !this._hiddenByDefault(k));
     const keys = driverFirst(base.filter(k => !TAG_KEYS.includes(k) && (k === 'climate' || !sc.includes(k))), this._rhd());
     return this._order ? this._sortBy(keys, this._order.keys) : keys;   // a ordem escolhida pelo utilizador manda
   }
@@ -590,6 +591,11 @@ class GarageForTeslaCard extends HTMLElement {
   _buildMenu() {
     const menu = this.$.menu; this._rows = [];
     const keys = this._menuKeys();
+    this.$.menuBtn.hidden = !keys.length;
+    if (!keys.length) {
+      this._editing = false;
+      this.$.root.classList.remove('menu-open');
+    }
     const title = this._t('menu_title');
     menu.innerHTML = `<span class="grab"></span><div class="mh"><h2>${esc(title)}</h2>${this._editing
       ? `<button class="mb rs">${esc(this._t('menu_reset'))}</button><button class="mb ok">${esc(this._t('menu_done'))}</button></div>`

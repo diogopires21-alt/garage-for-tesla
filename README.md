@@ -111,6 +111,8 @@ Models and colours (only real factory colours for each one):
 
 Control keys (for `shortcuts:`, `menu:` and `entities:`): `lock, sentry, valet, climate, defrost, steering_heat, steering_level, seat_fl, seat_fr, seat_rl, seat_rr, charge, charge_port, charge_limit, charge_amps, frunk, trunk, windows, flash, honk, wake, homelink, boombox, keyless`.
 
+On narrow cards, clear every checkbox under **Controls in the menu** or set `menu: []` to hide the **Controls** button. It returns when there is a control to show. Leave out `menu` to use the default controls.
+
 ### Info keys
 
 The card finds these sensors by itself with Tessie, Teslemetry, Tesla Fleet and the Tesla Custom Integration. It also finds them in the car that TeslaMate creates. If yours come from somewhere else (for example Fleet Telemetry over MQTT), point the card to them under `entities:` with the keys below. Use the entity type shown: the card reads the state exactly as described.
