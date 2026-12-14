@@ -48,6 +48,8 @@ class GarageForTeslaCard extends HTMLElement {
     if (!config) throw new Error('Invalid configuration');
     const mkey = c => c ? [c.car_model, c.model_url, c.model_buffer && c.model_buffer.byteLength].join('|') : '';
     const reload = this._built && mkey(this._config) !== mkey(config);
+    // A confirmation must not outlive the controls it came from.
+    if (this._pending) this._closeConfirm(false);
     this._config = Object.assign({ color: 'pearl_white', theme: 'auto' }, config);
     this._structKey = null;
     if (reload) this._reloadModel();
@@ -400,10 +402,14 @@ class GarageForTeslaCard extends HTMLElement {
   }
 
   // ---------- etiquetas 3D ----------
+  _accessHidden(key) {
+    const selected = this._config.access_controls;
+    return Array.isArray(selected) && SLOTS[key]?.accessControl && !selected.includes(key);
+  }
   _buildTags() {
     const box = this.$.tags; box.innerHTML = ''; this._tagEls = [];
     const add = (anchor, key, opts) => {
-      if (!this._ent(key)) return;
+      if (!this._ent(key) || this._accessHidden(key)) return;
       const el = document.createElement('div'); el.className = 'tag' + (opts.round ? ' round' : ''); el.style.setProperty('--h', (opts.h || 34) + 'px');
       el.innerHTML = `<span class="stem"></span><span class="dot"></span><button class="pill"><ha-icon></ha-icon>${opts.round ? '' : '<span class="t"><b></b><small></small></span>'}</button>`;
       const btn = el.querySelector('.pill');
@@ -756,6 +762,7 @@ class GarageForTeslaCard extends HTMLElement {
 
   // ---------- comandos ----------
   _act(k) {
+    if (this._accessHidden(k)) return;
     const S = SLOTS[k], s = this._st(k), id = this._ent(k); if (!S || !id) return;
     const run = () => {
       switch (S.d) {

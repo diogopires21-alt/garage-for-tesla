@@ -7,6 +7,26 @@ with sync_playwright() as p:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto('http://127.0.0.1:8765/test/?lang=en&ed=1')
+    access = page.locator('#edpanel .hf').filter(has_text='Controls · 3D model')
+    expect(access.locator('input:checked')).to_have_count(3)
+    expect(page.locator('.tag .pill')).to_have_count(4)
+    page.evaluate("window.__card._act('frunk')")
+    expect(page.locator('.scrim.show')).to_have_count(1)
+    access.get_by_label('Frunk').uncheck()
+    expect(page.locator('.scrim.show')).to_have_count(0)
+    expect(page.locator('.tag b')).to_have_text(['Trunk', 'Charge port'])
+    access.get_by_label('Lock / Unlock').uncheck()
+    expect(page.locator('.tag.round')).to_have_count(0)
+    access.get_by_label('Trunk').uncheck()
+    expect(page.locator('.tag b')).to_have_text(['Charge port'])
+    assert page.evaluate('window.__card._config.access_controls') == []
+    page.evaluate("['lock', 'frunk', 'trunk'].forEach(key => window.__card._act(key))")
+    expect(page.locator('.scrim.show')).to_have_count(0)
+    assert page.evaluate('window.__calls') == []
+    access.get_by_label('Lock / Unlock').check()
+    expect(page.locator('.tag.round')).to_have_count(1)
+    expect(page.locator('.tag b')).to_have_text(['Charge port'])
+
     # Keep the simulated ha-form connected without covering the card.
     page.locator('#edpanel').evaluate("panel => panel.style.display = 'none'")
     button = page.get_by_role('button', name='Controls', exact=True)

@@ -90,6 +90,7 @@ interior: white                      # white or black
 theme: auto                          # auto (follow HA), light, dark
 drive_side: lhd                      # lhd or rhd (right-hand drive: driver's seat and doors on the right)
 charger: plugged                     # plugged (only while plugged in), always (Wall Connector also when unplugged), off
+access_controls: [lock, frunk, trunk] # controls on the 3D car, all shown by default
 shortcuts: [flash, honk, climate, windows, frunk]
 menu: [lock, sentry, climate, defrost, seat_fl, seat_fr, charge, charge_port, charge_limit, frunk, trunk, windows, flash, honk]
 height: 720px                        # optional, full height by default
@@ -112,6 +113,8 @@ Models and colours (only real factory colours for each one):
 Control keys (for `shortcuts:`, `menu:` and `entities:`): `lock, sentry, valet, climate, defrost, steering_heat, steering_level, seat_fl, seat_fr, seat_rl, seat_rr, charge, charge_port, charge_limit, charge_amps, frunk, trunk, windows, flash, honk, wake, homelink, boombox, keyless`.
 
 On narrow cards, clear every checkbox under **Controls in the menu** or set `menu: []` to hide the **Controls** button. It returns when there is a control to show. Leave out `menu` to use the default controls.
+
+Under **Controls · 3D model**, choose which buttons appear on the car. For example, `access_controls: [lock]` keeps the lock/unlock button and hides both trunks. Use `access_controls: []` to hide all three. The charge port and open-trunk indicators still work. This setting only affects this card and does not change Home Assistant permissions.
 
 ### Info keys
 
