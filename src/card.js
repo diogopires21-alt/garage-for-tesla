@@ -5,7 +5,7 @@ import './editor.js';
 import { CarScene } from './scene.js';
 import { REPO, client, feedbackUrl } from './feedback.js';
 
-export const VERSION = '1.15.0';
+export const VERSION = '1.16.0';
 const modelInfo = key => MODELS[key] || MODELS[DEFAULT_MODEL];
 const modelUrl = m => new URL('./' + m.file, import.meta.url).href;
 const BAD = new Set(['unavailable', 'unknown', '', null, undefined]);
@@ -46,7 +46,7 @@ class GarageForTeslaCard extends HTMLElement {
 
   setConfig(config) {
     if (!config) throw new Error(this._t('invalid_config'));
-    const mkey = c => c ? [c.car_model, c.model_url, c.model_buffer && c.model_buffer.byteLength].join('|') : '';
+    const mkey = c => c ? [c.car_model, c.model_url, c.model_buffer && c.model_buffer.byteLength, c.drive_side === 'rhd'].join('|') : '';
     const reload = this._built && mkey(this._config) !== mkey(config);
     // A confirmation must not outlive the controls it came from.
     if (this._pending) this._closeConfirm(false);
@@ -137,7 +137,7 @@ class GarageForTeslaCard extends HTMLElement {
     const showError = key => { this._loadingError = key; this.$.loading.textContent = this._t(key); };
     try {
       const mi = modelInfo(this._config.car_model);
-      this._scene = new CarScene(this.$.canvas, this._config.model_url || modelUrl(mi), { ...(mi.scene || {}), paintName: mi.paint, length: mi.length, buffer: this._config.model_buffer,
+      this._scene = new CarScene(this.$.canvas, this._config.model_url || modelUrl(mi), { ...(mi.scene || {}), rhd: this._rhd(), paintName: mi.paint, length: mi.length, buffer: this._config.model_buffer,
         wcUrl: modelUrl({ file: 'garage-for-tesla-wallconnector.glb' }), scUrl: modelUrl({ file: 'garage-for-tesla-supercharger.glb' }),
         onReady: () => { this.$.loading.classList.add('done'); this.$.tags.classList.add('show'); this._syncScene(); },
         onError: () => showError('model_failed'),

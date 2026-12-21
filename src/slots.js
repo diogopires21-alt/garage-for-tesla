@@ -95,7 +95,7 @@ export const MODELS = {
     name: 'Model 3 (2024+)', file: 'garage-for-tesla-model3-highland.glb', paint: 'Paint', length: 4.72,
     colors: ['pearl_white', 'stealth_grey', 'quicksilver', 'diamond_black', 'solid_black', 'ultra_red', 'deep_blue', 'marine_blue'],
     // portas do lado direito: as duas tocam-se no pilar e ficam na mesma ilha; doorSplit 'mesh' separa-as pela peça de cada uma (sem dentes). Eixos fixos como antes (.81/.2)
-    scene: { regions: { door: [.23, .452, .70], frunkX: .72, trunkX: .17, doorMin: 500, hoodY: .4, front: .81, rear: .2, doorSplit: 'mesh' } },
+    scene: { regions: { door: [.23, .452, .70], frunkX: .72, trunkX: .17, doorMin: 500, hoodY: .4, front: .81, rear: .2, doorSplit: 'mesh' }, rhdLining: true },   // volante à direita: o tablier já é simétrico e a base da coluna faz parte do forro do carro (ver _rightHand)
     credit: { title: '2024 Tesla Model 3', author: 'RBLXSupercars', url: 'https://sketchfab.com/3d-models/2024-tesla-model-3-fd22be415215453693d67e33aa7812d0', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },
   },
   model3_classic: {

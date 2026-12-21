@@ -168,6 +168,7 @@ export class CarScene {
     });
     lightMat('HeadLight', 0xfff4dc); lightMat('TailLight', 0xff2020); lightMat('RearLightBar', 0xff2a1a);
     this._handles(box, mats);
+    if (this.opts.rhd) this._rightHand(box);
     this._applyInterior();
     this._heatParts(box, mats);
     this._seatRims(mats);
@@ -314,6 +315,81 @@ export class CarScene {
     });
   }
 
+  // Volante à direita (drive_side: rhd), sem modelos novos. Peça a peça (malhas de vértices ligados), dentro do habitáculo:
+  // - volante, coluna, manetes e pedais passam para a direita SEM espelhar (nos Tesla com volante à direita os pedais e as manetes
+  //   ficam pela mesma ordem, e as letras do volante não podem sair ao contrário);
+  // - o tablier é espelhado (a pala, o mostrador e a base da coluna são do lado do condutor), menos o que tem imagem (ecrã do Model 3
+  //   2024+) e as peças das portas (no Model X o encaixe dos botões dos vidros faz parte da porta);
+  // - opts.rhdLining (Model 3 2024+): o tablier já é igual dos dois lados e fica quieto; a base da coluna está colada ao forro do
+  //   carro, por isso aí espelham-se só os triângulos sem um igual do outro lado (o resto é simétrico: não ficam frestas).
+  // Medidas em metros, com o carro ao centro (frente = +X, esquerda = −Z); o volante está a ~37 cm do centro em todos os modelos.
+  _rightHand(box) {
+    const v = new THREE.Vector3(), all = [], skip = /paint|glass|sub31|light|lamp|tyre|seats|ln7mtl|mirror/i;
+    this.G.car.traverse(o => {
+      if (!o.isMesh || !o.geometry.index || skip.test(o.material.name)) return;
+      const g = o.geometry, pos = g.attributes.position, idx = g.index, n = pos.count, P = new Float32Array(n * 3), par = new Int32Array(n), seen = new Map(), comp = new Map();
+      const find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+      for (let i = 0; i < n; i++) {
+        par[i] = i; const k = pos.getX(i).toFixed(4) + ',' + pos.getY(i).toFixed(4) + ',' + pos.getZ(i).toFixed(4), j = seen.get(k); if (j === undefined) seen.set(k, i); else par[i] = find(j);
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).toArray(P, i * 3);
+      }
+      for (let i = 0; i < idx.count; i += 3) { const a = find(idx.getX(i)); par[find(idx.getX(i + 1))] = a; par[find(idx.getX(i + 2))] = a; }
+      for (let i = 0; i < idx.count; i++) {
+        const k = idx.getX(i), r = find(k); let c = comp.get(r); if (!c) comp.set(r, c = { o, lo: [9, 9, 9], hi: [-9, -9, -9] });
+        for (let j = 0; j < 3; j++) { c.lo[j] = Math.min(c.lo[j], P[k * 3 + j]); c.hi[j] = Math.max(c.hi[j], P[k * 3 + j]); }
+      }
+      all.push({ o, P, find, comp });
+    });
+    const isl = all.flatMap(m => [...m.comp.values()]), eq = (a, b) => Math.abs(a - b) < .02;
+    const twin = c => isl.some(d => d !== c && eq(d.lo[0], c.lo[0]) && eq(d.hi[0], c.hi[0]) && eq(d.lo[1], c.lo[1]) && eq(d.hi[1], c.hi[1]) && eq(d.lo[2], -c.hi[2]) && eq(d.hi[2], -c.lo[2]));   // já existe igual do outro lado
+    const driver = c => {
+      const x = (c.lo[0] + c.hi[0]) / 2, y = (c.lo[1] + c.hi[1]) / 2, z = (c.lo[2] + c.hi[2]) / 2; if (c.lo[2] < -.7 || c.hi[2] > -.15) return false;
+      return ((x > .25 && x < .71 && y > .65) || (x > .68 && x < .8 && y > .8 && Math.abs(z + .375) < .02) || (x > .84 && x < 1.3 && c.lo[1] > .3 && c.hi[1] < .75)) && !twin(c);
+    };
+    const dash = c => { const x = (c.lo[0] + c.hi[0]) / 2, side = Math.max(c.lo[2], -c.hi[2]); return !c.o.material.map && !(side > .6 && c.hi[1] < .95) && c.lo[0] > 0 && x > .45 && x < 1.1 && c.hi[0] < 1.6 && c.hi[1] > .5 && Math.max(-c.lo[2], c.hi[2]) < .9; };
+    for (const c of isl) c.go = driver(c) ? 'move' : dash(c) && (!this.opts.rhdLining || (c.hi[2] < -.15 && c.hi[1] < .65 && !twin(c))) ? 'flip' : null;
+    const wheel = new THREE.Box3(); isl.forEach(c => { if (c.go === 'move' && c.hi[0] < .62) wheel.expandByPoint(v.fromArray(c.lo)).expandByPoint(v.fromArray(c.hi)); });
+    const dz = wheel.isEmpty() ? .75 : -(wheel.min.z + wheel.max.z);
+    // triângulos do forro (malhas que atravessam o carro) sem um igual do outro lado: [a, b, c] de cada um
+    const lining = ({ o, P, find, comp }) => {
+      const ix = o.geometry.index, T = [], out = new Set(); if (!this.opts.rhdLining || o.material.map) return out;
+      for (let i = 0; i < ix.count; i += 3) {
+        const c = comp.get(find(ix.getX(i))); if (c.go || c.lo[2] > -.6 || c.hi[2] < .6) continue;
+        const q = [0, 1, 2].map(j => { const k = ix.getX(i + j) * 3; return [P[k], P[k + 1], P[k + 2]]; }), m = [0, 1, 2].map(j => (q[0][j] + q[1][j] + q[2][j]) / 3);
+        if (m[0] > .43 && m[0] < 1.12 && m[1] > .23 && m[1] < .97 && Math.abs(m[2]) < .6) T.push({ i, q, m });
+      }
+      const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] + b[2]) < .003;
+      for (const t of T) if (t.m[0] > .45 && t.m[0] < 1.1 && t.m[1] > .25 && t.m[1] < .95 && Math.abs(t.m[2]) < .58 && !T.some(u => near(t.m, u.m) && t.q.every(a => u.q.some(b => near(a, b))))) out.add(t.i);
+      return out;
+    };
+    for (const m of all) {
+      const { o, P, find, comp } = m, solo = lining(m);
+      if (!solo.size && ![...comp.values()].some(c => c.go)) continue;
+      // cópia da geometria com posições e normais em números normais (no ficheiro vêm comprimidas)
+      const g = o.geometry = o.geometry.clone(), pos = g.attributes.position, nor = g.attributes.normal, n = pos.count, A = new Float32Array(n * 3), N = nor && new Float32Array(n * 3);
+      const inv = new THREE.Matrix4().copy(o.matrixWorld).invert(), nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld), ni = nm.clone().invert(), go = i => (comp.get(find(i)) || {}).go;
+      for (let i = 0; i < n; i++) {
+        const k = go(i);
+        if (k) v.set(P[i * 3], P[i * 3 + 1], k === 'move' ? P[i * 3 + 2] + dz : -P[i * 3 + 2]).applyMatrix4(inv); else v.fromBufferAttribute(pos, i);
+        v.toArray(A, i * 3);
+        if (N) { v.fromBufferAttribute(nor, i); if (k === 'flip') { v.applyMatrix3(nm); v.z = -v.z; v.applyMatrix3(ni).normalize(); } v.toArray(N, i * 3); }
+      }
+      g.setAttribute('position', new THREE.BufferAttribute(A, 3)); if (N) g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+      const ix = Array.from(g.index.array); for (let i = 0; i < ix.length; i += 3) if (go(ix[i]) === 'flip') { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }   // espelhado: a face da frente troca
+      if (solo.size) {   // vértices novos (os antigos continuam a servir os triângulos do lado)
+        const src = []; for (const i of solo) { const t = [ix[i], ix[i + 2], ix[i + 1]]; t.forEach((k, j) => { ix[i + j] = n + src.length; src.push(k); }); }
+        for (const [name, at] of Object.entries(g.attributes)) {
+          const z = at.itemSize, B = new Float32Array((n + src.length) * z);
+          for (let i = 0; i < n + src.length; i++) for (let j = 0; j < z; j++) B[i * z + j] = at.getComponent(i < n ? i : src[i - n], j);
+          if (name === 'position') src.forEach((k, i) => v.set(P[k * 3], P[k * 3 + 1], -P[k * 3 + 2]).applyMatrix4(inv).toArray(B, (n + i) * 3));
+          if (name === 'normal') src.forEach((k, i) => { v.fromArray(N, k * 3).applyMatrix3(nm); v.z = -v.z; v.applyMatrix3(ni).normalize().toArray(B, (n + i) * 3); });
+          g.setAttribute(name, new THREE.BufferAttribute(B, z));
+        }
+      }
+      g.setIndex(ix); g.boundingBox = null; g.boundingSphere = null;
+    }
+  }
+
   // Aquecimento: cada banco (fl/fr/rl/rr) e o volante passam a peças à parte, com material próprio, para poderem
   // brilhar sozinhos. Bancos: material "Seats" (ou opts.seatName); volante: ilhas de opts.steer.mat dentro de opts.steer.box.
   _heatParts(box, mats) {
@@ -368,6 +444,7 @@ export class CarScene {
     }
     // volante
     const st = Object.assign({ mat: 'Georimblurlfsub01Mtl', box: [.55, .7, .45, .72, .22, .45], min: 50 }, this.opts.steer);
+    if (this.opts.rhd) st.box = [...st.box.slice(0, 4), 1 - st.box[5], 1 - st.box[4]];
     for (const o of [...(mats[st.mat] || [])]) {
       if (!o.geometry.index) continue;
       const { find, comp } = islands(o), bx = st.box;
@@ -568,12 +645,12 @@ export class CarScene {
     const xr = rear.isEmpty() ? seat.min.x - .55 : rear.min.x + .38, roof = Math.min(top + .07, box.max.y - .1), zc = -(seat.min.z + seat.max.z) / 2;
     // saída de ar: a face do tablier virada para os bancos, procurada no próprio modelo (pelo volante, no Model X e no Model S o ar
     // nascia uns centímetros à frente dos ventiladores; reparo do Diogo, 21/12/2026). Do lado do passageiro, que não tem volante.
-    const lo = seat.max.x + .05, hi = x0 + .5, y0 = top - .52, tri = [], bb = new THREE.Box3();
+    const lo = seat.max.x + .05, hi = x0 + .5, y0 = top - .52, tri = [], bb = new THREE.Box3(), ps = this.opts.rhd ? -1 : 1;   // ps: lado do passageiro
     G.car.traverse(o => {
       if (!o.isMesh || !o.geometry.index || /glass|sub31|paint/i.test(o.material.name)) return;
-      bb.setFromObject(o); if (bb.max.x < lo || bb.min.x > hi || bb.max.y < y0 || bb.min.y > top || bb.max.z < .1) return;
+      bb.setFromObject(o); if (bb.max.x < lo || bb.min.x > hi || bb.max.y < y0 || bb.min.y > top || (ps > 0 ? bb.max.z : -bb.min.z) < .1) return;
       const q = o.geometry.attributes.position, ix = o.geometry.index, P = new Float32Array(q.count * 3), v = new THREE.Vector3();
-      for (let i = 0; i < q.count; i++) v.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld).toArray(P, i * 3);
+      for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld); v.z *= ps; v.toArray(P, i * 3); }
       for (let i = 0; i < ix.count; i += 3) {
         const a = ix.getX(i) * 3, b = ix.getX(i + 1) * 3, c = ix.getX(i + 2) * 3;
         if (Math.max(P[a], P[b], P[c]) < lo || Math.min(P[a], P[b], P[c]) > hi || Math.max(P[a + 1], P[b + 1], P[c + 1]) < y0 || Math.min(P[a + 1], P[b + 1], P[c + 1]) > top || Math.max(P[a + 2], P[b + 2], P[c + 2]) < .1) continue;

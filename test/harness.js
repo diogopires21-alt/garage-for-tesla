@@ -364,13 +364,13 @@ edCss.textContent = `#edpanel{position:fixed;z-index:50;right:16px;top:64px;widt
 #edpanel .hh{display:block;margin-top:5px;font-size:12px;color:#9aa0a8}#edpanel .hm{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
 body.light #edpanel{background:#fff;color:#1b1d20}body.light #edpanel select,body.light #edpanel input:not([type=checkbox]){background:#fff;color:#111;border-color:#ccc}`;
 document.head.appendChild(edCss); document.body.appendChild(edPanel);
-let edCfg = null, edEl = null;
+let edCfg = null, edEl = null, edSync = null;   // edSync: passa o que se escolhe no editor para a barra do protótipo
 // o que só se escolhe no editor mantém-se quando se mexe na barra do protótipo
 const edKeep = () => Object.fromEntries(['access_controls', 'shortcuts', 'menu', 'mobile', 'name', 'height', 'feedback'].filter(k => edCfg && k in edCfg).map(k => [k, edCfg[k]]));
 function showEditor() {
   if (!edEl) {
     edEl = document.createElement('garage-for-tesla-card-editor');
-    edEl.addEventListener('config-changed', e => { edCfg = e.detail.config; card.setConfig({ ...edCfg, ...extra }); edEl.setConfig(edCfg); });
+    edEl.addEventListener('config-changed', async e => { const cfg = edCfg = e.detail.config; edEl.setConfig(cfg); if (edSync) await edSync(cfg); if (cfg === edCfg) card.setConfig({ ...cfg, ...extra }); });
     edPanel.innerHTML = '<h3></h3>'; edPanel.appendChild(edEl);
   }
   edPanel.querySelector('h3').textContent = simText({ pt: 'Editor do cartão', de: 'Karten-Editor', fr: 'Éditeur de carte', en: 'Card editor' });
@@ -452,6 +452,13 @@ if (demo) {
     $('dTw').checked = !!C.tw; $('dDoor').checked = !!C.door; $('dUnl').checked = !!C.unl; $('dMob').checked = !!C.mobile; $('dEd').checked = !!C.ed;
   };
   bar();
+  // sem isto, mexer na barra desfazia o que se tinha escolhido no editor (o volante voltava à esquerda; reparo do Diogo, 21/12/2026)
+  edSync = async cfg => {
+    if (cfg.car_model && cfg.car_model !== C.model) { const e = await glbFor(cfg.car_model); if (cfg !== edCfg) return; extra = e; C.model = cfg.car_model; }
+    C.color = cfg.color || C.color; C.interior = cfg.interior || 'white'; C.ds = cfg.drive_side || 'lhd'; C.wc = cfg.charger || 'plugged';
+    if (cfg.theme === 'dark' || cfg.theme === 'light') C.theme = cfg.theme;
+    bar();
+  };
   const app = document.getElementById('app');
   const apply = () => {
     card.setConfig({ car_model: C.model, color: C.color, interior: C.interior, theme: C.theme, drive_side: C.ds, charger: C.wc, ...edKeep(), ...extra, ...tmCfg() });

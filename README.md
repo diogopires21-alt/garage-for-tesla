@@ -19,7 +19,7 @@ A 3D dashboard card for Home Assistant that puts your Tesla front and centre: a 
 - **Shortcut row** under the car (lights, horn, climate, windows, frunk… you pick).
 - Light and dark mode (follows Home Assistant or set it yourself).
 - The card and editor follow your Home Assistant language automatically. English, French, German (by dedeyo), Portuguese and Russian (by denisbredikhin) are included.
-- Right-hand-drive option (`drive_side: rhd`): the driver's seat and doors are on the right, and the driver's seat comes first in the menu (thanks to BashScratch).
+- Right-hand-drive option (`drive_side: rhd`): the steering wheel, pedals and dashboard of the 3D car move to the right, the driver's seat and doors are on the right, and the driver's seat comes first in the menu (thanks to BashScratch).
 - Safety prompts before unlocking or opening the frunk/trunk.
 - Ventilated front seats (Tessie, Teslemetry, Tesla Custom Integration): tap the seat icon to switch between heating and ventilating; the icon shows which one the level buttons will use.
 
@@ -89,7 +89,7 @@ car_model: model3_highland           # model3_highland, model3_classic, modely_j
 color: pearl_white                   # only colours that exist for the chosen model (see below)
 interior: white                      # white or black
 theme: auto                          # auto (follow HA), light, dark
-drive_side: lhd                      # lhd or rhd (right-hand drive: driver's seat and doors on the right)
+drive_side: lhd                      # lhd or rhd (right-hand drive: steering wheel, driver's seat and doors on the right)
 charger: plugged                     # plugged (only while plugged in), always (Wall Connector also when unplugged), off
 access_controls: [lock, frunk, trunk, charge_port] # controls on the 3D car, all shown by default
 shortcuts: [flash, honk, climate, windows, frunk]
@@ -204,5 +204,4 @@ Other:
 
 - More 3D models (Model X, Cybertruck) so you can pick yours.
 - Open windows shown on the 3D model.
-- Steering wheel on the right on the 3D model, for right-hand-drive cars.
 - Map card with the car's location.
