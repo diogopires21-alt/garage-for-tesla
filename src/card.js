@@ -5,7 +5,7 @@ import './editor.js';
 import { CarScene } from './scene.js';
 import { REPO, client, feedbackUrl } from './feedback.js';
 
-export const VERSION = '1.14.0';
+export const VERSION = '1.15.0';
 const modelInfo = key => MODELS[key] || MODELS[DEFAULT_MODEL];
 const modelUrl = m => new URL('./' + m.file, import.meta.url).href;
 const BAD = new Set(['unavailable', 'unknown', '', null, undefined]);
@@ -264,7 +264,7 @@ class GarageForTeslaCard extends HTMLElement {
     const heat = k => { const x = this._ok(k); return x && live(x) ? lvl(k) : 0; }, vent = cool;
     const sh = this._ok('steering_heat'), sl = this._ok('steering_level');
     const steerHeat = !!((sh && sh.state === 'on' && live(sh)) || (sl && lvl('steering_level') > 0 && live(sl)));
-    this._scene.setCarState({ sentry: !!(se && se.state === 'on'), charging, plugged: !!plugged, climate: !!(cl && cl.state !== 'off'), tpmsWarn: { fl: w('fl'), fr: w('fr'), rl: w('rl'), rr: w('rr') },
+    this._scene.setCarState({ sentry: !!(se && se.state === 'on'), charging, plugged: !!plugged, air: this._airKind(cl), tpmsWarn: { fl: w('fl'), fr: w('fr'), rl: w('rl'), rr: w('rr') },
       seatHeat: { fl: heat('seat_fl'), fr: heat('seat_fr'), rl: heat('seat_rl'), rr: heat('seat_rr') }, seatCool: { fl: vent('seat_fl'), fr: vent('seat_fr') }, steerHeat,
       // df/dr/pf/pr da Tesla são do condutor/passageiro; a cena pinta df/dr à esquerda e pf/pr à direita, por isso em RHD trocam
       open: Object.assign({ port: op('charge_port'), frunk: op('frunk'), trunk: op('trunk') }, this._rhd()
@@ -285,6 +285,21 @@ class GarageForTeslaCard extends HTMLElement {
       led: err ? 'error' : !plugged || fast ? 'standby' : charging ? 'charge' : 'blue',
     });
     this._scene.setSupercharger && this._scene.setSupercharger({ show: cm !== 'off' && fast });
+  }
+
+  // Ar do clima no 3D: '' desligado · 'hot' · 'cold' · 'on' (branco). Nenhuma integração diz se o ar sai quente ou frio (só heat_cool/off),
+  // por isso compara-se a temperatura de dentro com a pedida: a 1° ou mais de diferença é claro; fica assim até faltar menos de 0,3°
+  // (para não andar a mudar). Descongelar = quente. Sem as duas temperaturas (ex.: TeslaMate) = branco.
+  _airKind(cl) {
+    if (!cl || cl.state === 'off') return this._air = '';
+    const a = cl.attributes || {}, df = this._ok('defrost'), act = String(a.hvac_action || '');
+    if ((df && df.state === 'on') || cl.state === 'heat' || /heating/.test(act)) return this._air = 'hot';
+    if (cl.state === 'cool' || act === 'cooling') return this._air = 'cold';
+    const num = v => v == null || v === '' ? NaN : Number(v), d = num(a.temperature) - num(a.current_temperature);
+    const f = /F/.test((this._hass.config && this._hass.config.unit_system && this._hass.config.unit_system.temperature) || '') ? 1.8 : 1;
+    if (!isFinite(d)) return this._air = 'on';
+    const kind = d > 0 ? 'hot' : 'cold', lim = this._air === kind ? .3 : 1;
+    return this._air = Math.abs(d) >= lim * f ? kind : 'on';
   }
 
   // Carga rápida (corrente contínua, Supercharger)? 1) a integração diz (Teslemetry, Tesla Custom); 2) o tipo de carregador

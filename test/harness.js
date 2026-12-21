@@ -100,7 +100,7 @@ const mkE = () => [
     ? ['binary_sensor.' + P + 'charger', null, q.get('chg') && q.get('chg') !== 'disconnected' ? 'on' : 'off', { device_class: 'plug', charging_state: TC_STATE[q.get('chg') || 'disconnected'] || 'Disconnected', ...tcFast(q.get('chg') && q.get('chg') !== 'disconnected') }]
     : ['binary_sensor.' + P + 'cabo_de_carregamento', 'charge_state_conn_charge_cable', q.get('chg') && q.get('chg') !== 'disconnected' ? 'on' : 'off', {}],
   ['sensor.' + P + 'odometro', 'vehicle_state_odometer', '23418', { unit_of_measurement: 'km' }],
-  ['sensor.' + P + 'temperatura_interior', 'climate_state_inside_temp', '19.5', { unit_of_measurement: '°C' }],
+  ['sensor.' + P + 'temperatura_interior', 'climate_state_inside_temp', q.get('tin') || '19.5', { unit_of_measurement: '°C' }],
   ['sensor.' + P + 'temperatura_exterior', 'climate_state_outside_temp', '14', { unit_of_measurement: '°C' }],
   ['sensor.' + P + 'pressao_do_pneu_dianteiro_esquerdo', 'vehicle_state_tpms_pressure_fl', '2.9', { unit_of_measurement: 'bar' }],
   ['sensor.' + P + 'pressao_do_pneu_dianteiro_direito', 'vehicle_state_tpms_pressure_fr', '2.9', { unit_of_measurement: 'bar' }],
@@ -121,8 +121,8 @@ const mkE = () => [
   ['switch.' + P + 'modo_valet', 'vehicle_state_valet_mode', 'off', {}],
   // ?integ=custom imita a Tesla Custom Integration: sem TURN_ON/TURN_OFF, só set_hvac_mode (issue #1); por omissão imita o Tessie
   q.get('integ') === 'custom'
-    ? ['climate.' + P + 'hvac_climate_system', 'primary', q.get('clim') || 'off', { hvac_modes: ['heat_cool', 'off'], supported_features: 25, temperature: 21, min_temp: 15, max_temp: 28, target_temp_step: .5, current_temperature: 19.5 }]
-    : ['climate.' + P + 'climatizacao', 'primary', q.get('clim') || 'off', { hvac_modes: ['heat_cool', 'off'], supported_features: 401, temperature: 21, min_temp: 15, max_temp: 28, target_temp_step: .5, current_temperature: 19.5 }],
+    ? ['climate.' + P + 'hvac_climate_system', 'primary', q.get('clim') || 'off', { hvac_modes: ['heat_cool', 'off'], supported_features: 25, temperature: 21, min_temp: 15, max_temp: 28, target_temp_step: .5, current_temperature: +(q.get('tin') || 19.5) }]
+    : ['climate.' + P + 'climatizacao', 'primary', q.get('clim') || 'off', { hvac_modes: ['heat_cool', 'off'], supported_features: 401, temperature: 21, min_temp: 15, max_temp: 28, target_temp_step: .5, current_temperature: +(q.get('tin') || 19.5) }],
   ['switch.' + P + 'modo_de_descongelacao', 'climate_state_defrost_mode', 'off', {}],
   // Tesla Custom (carros mais novos): sem interruptor do volante, só o nível (select), e bancos da frente com ventilação (opções Heat/Cool, com maiúsculas); sem translation_key
   ...(CUSTOM ? [

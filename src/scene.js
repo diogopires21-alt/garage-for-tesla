@@ -75,7 +75,7 @@ export class CarScene {
   constructor(canvas, modelUrl, opts = {}) {
     this.canvas = canvas; this.modelUrl = modelUrl; this.opts = opts;
     this.G = { ready: false, fx: {}, glows: {}, anchors: {}, t0: performance.now() };
-    this.state = { charging: false, plugged: false, climate: false, dark: true, paint: { hex: '#eef0f2', m: .05, r: .32 } };
+    this.state = { charging: false, plugged: false, air: '', dark: true, paint: { hex: '#eef0f2', m: .05, r: .32 } };
     this.bottomInset = 0; this.leftInset = 0;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     try {
@@ -238,7 +238,7 @@ export class CarScene {
       // soma luz (cor e opacidade) ao que está por baixo: parece luz no chão, não tinta verde
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }));
     ug.rotation.x = -Math.PI / 2; ug.position.set((box.min.x + box.max.x) / 2, .005, (box.min.z + box.max.z) / 2); ug.scale.set(L * 1.5, W * 2.1, 1); ug.renderOrder = 4; scene.add(ug);
-    G.cabin = new THREE.PointLight(0x2f8ff0, 0, 2.2, 2); G.cabin.position.set((box.min.x + box.max.x) / 2 - .1, box.min.y + .75 * H, 0); scene.add(G.cabin);
+    this._airInit(box);
     G.beam = new THREE.SpotLight(0xfff4dc, 0, 9, .5, .6, 1.2); G.beam.position.set(hx - .2, hy, 0); G.beam.target.position.set(hx + 4, 0, 0); scene.add(G.beam, G.beam.target);
     G.ring = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 64), new THREE.MeshBasicMaterial({ color: 0x5a86ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
     G.ring.rotation.x = -Math.PI / 2; G.ring.position.set(box.max.x - .35, .01, 0); scene.add(G.ring);   // centro por baixo da frente (para-choques)
@@ -557,6 +557,108 @@ export class CarScene {
     this.renderer.shadowMap.needsUpdate = true; G.reflNeed = 3;
   }
   // Sentinela (à K.I.T.T.): luz vermelha por baixo do carro, no eixo da frente, a varrer entre as rodas da frente
+  // Clima ligado: ar a sair do tablier, a passar pelos bancos da frente e a perder-se atrás (pedido do Diogo, 10 e 21/12/2026;
+  // antes era uma luz azul dentro do carro). Fitas viradas para a câmara, com o fumo a correr ao longo delas; os bancos e a
+  // chapa tapam-nas. state.air: '' desligado · 'hot' vermelho · 'cold' azul · 'on' branco (não se sabe, ou já está na temperatura).
+  // O sítio sai do tablier e dos bancos de cada modelo, por isso um modelo novo não precisa de medidas próprias.
+  _airInit(box) {
+    const G = this.G, H = G.heat, b3 = list => { const b = new THREE.Box3(), v = new THREE.Vector3(); (list || []).forEach(o => { const p = o.geometry.attributes.position, ix = o.geometry.index; for (let i = 0; i < ix.count; i++) b.expandByPoint(v.fromBufferAttribute(p, ix.getX(i)).applyMatrix4(o.matrixWorld)); }); return b; };
+    const seat = b3(H.seats.fl), rear = b3(H.seats.rl), steer = b3(H.steer); if (seat.isEmpty()) return;
+    const top = seat.max.y, x0 = (steer.isEmpty() ? seat.max.x + .25 : steer.max.x) + .04, xs = seat.min.x + .16;   // topo do encosto; saídas de ar; encosto da frente
+    const xr = rear.isEmpty() ? seat.min.x - .55 : rear.min.x + .38, roof = Math.min(top + .07, box.max.y - .1), zc = -(seat.min.z + seat.max.z) / 2;
+    // saída de ar: a face do tablier virada para os bancos, procurada no próprio modelo (pelo volante, no Model X e no Model S o ar
+    // nascia uns centímetros à frente dos ventiladores; reparo do Diogo, 21/12/2026). Do lado do passageiro, que não tem volante.
+    const lo = seat.max.x + .05, hi = x0 + .5, y0 = top - .52, tri = [], bb = new THREE.Box3();
+    G.car.traverse(o => {
+      if (!o.isMesh || !o.geometry.index || /glass|sub31|paint/i.test(o.material.name)) return;
+      bb.setFromObject(o); if (bb.max.x < lo || bb.min.x > hi || bb.max.y < y0 || bb.min.y > top || bb.max.z < .1) return;
+      const q = o.geometry.attributes.position, ix = o.geometry.index, P = new Float32Array(q.count * 3), v = new THREE.Vector3();
+      for (let i = 0; i < q.count; i++) v.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld).toArray(P, i * 3);
+      for (let i = 0; i < ix.count; i += 3) {
+        const a = ix.getX(i) * 3, b = ix.getX(i + 1) * 3, c = ix.getX(i + 2) * 3;
+        if (Math.max(P[a], P[b], P[c]) < lo || Math.min(P[a], P[b], P[c]) > hi || Math.max(P[a + 1], P[b + 1], P[c + 1]) < y0 || Math.min(P[a + 1], P[b + 1], P[c + 1]) > top || Math.max(P[a + 2], P[b + 2], P[c + 2]) < .1) continue;
+        tri.push([P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]]);
+      }
+    });
+    const hit = (y, z) => {   // primeira superfície a partir do banco, a direito para a frente
+      let best = Infinity;
+      for (const [ax, ay, az, bx, by, bz, cx, cy, cz] of tri) {
+        const d = (by - ay) * (cz - az) - (cy - ay) * (bz - az); if (Math.abs(d) < 1e-10) continue;
+        const u = ((y - ay) * (cz - az) - (cy - ay) * (z - az)) / d, w = ((by - ay) * (z - az) - (y - ay) * (bz - az)) / d; if (u < 0 || w < 0 || u + w > 1) continue;
+        const x = ax + u * (bx - ax) + w * (cx - ax); if (x > lo && x < best) best = x;
+      }
+      return best;
+    };
+    const vent = z => {   // o ponto mais alto da face (acima dela o tablier foge para o para-brisas), 4 cm abaixo do rebordo
+      const h = []; for (let y = top - .18; y > y0; y -= .02) h.push([y, hit(y, z)]);
+      const face = Math.min(...h.map(k => k[1])); if (!isFinite(face)) return [x0, top - .3];
+      const y = h.find(k => k[1] < face + .08)[0] - .04, x = hit(y, z);
+      return [(isFinite(x) ? x : face) + .03, y];   // começa 3 cm para dentro: a própria chapa do tablier corta a fita
+    };
+    const V = [zc + .2, zc + .08, zc - .1, .26].map(z => [...vent(z), z]);   // a do meio sai ao lado do ecrã, não de trás dele
+    // cada caminho: pontos [x, y, z] do lado direito (o esquerdo é o espelho) e a largura da fita. O ar sai a direito e sobe devagar até
+    // ao encosto (Y, Z), ao lado do encosto de cabeça: a passar por cima dele a subida era a pique (reparo do Diogo, 21/12/2026)
+    const go = ([vx, vy, vz], Y, Z) => [[0, 0], [.33, .16], [.68, .6], [1, 1]].map(([f, g]) => [vx + (xs - vx) * f, vy + (Y - vy) * g, vz + (Z - vz) * f]);
+    const paths = [
+      { w: .04, p: [...go(V[0], top - .2, zc + .28), [xs - .4, top - .17, zc + .25], [xr, top - .22, zc + .17], [xr - .2, top - .34, zc + .05]] },   // junto ao vidro
+      { w: .05, p: [...go(V[1], top - .08, zc + .2), [xs - .4, top - .08, zc + .14], [xr, top - .18, zc + .06], [xr - .15, top - .3, zc]] },   // entre o vidro e o encosto de cabeça
+      { w: .05, p: [...go(V[2], top - .09, zc - .2), [xs - .4, top - .1, zc - .13], [xr, top - .2, zc - .06], [xr - .15, top - .32, zc]] },   // do outro lado do encosto de cabeça
+      { w: .045, p: [...go(V[3], top - .24, .08), [xs - .4, top - .2, .1], [xr, top - .26, .16], [xr - .15, top - .4, .2]] },   // entre os bancos
+    ];
+    const N = 40, pos = [], tan = [], uv = [], rnd = [], idx = []; let seed = 0;
+    const R = k => { const x = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };   // sempre igual de cada vez que abre
+    for (const side of [-1, 1]) for (const pa of paths) for (let c = 0; c < 3; c++) {   // três fitas por caminho, um pouco afastadas
+      seed++;
+      const dy = (R(1) - .5) * .13, dz = (R(2) - .5) * .13, w = pa.w * (.7 + .6 * R(3)), cut = .8 + .2 * R(4);
+      const cv = new THREE.CatmullRomCurve3(pa.p.map(([x, y, z], i) => new THREE.Vector3(x, Math.min(y + dy * (i ? 1 : .25), roof), (z + dz * (i ? 1 : .6)) * side)));
+      const len = cv.getLength() * cut, base = pos.length / 3;
+      for (let i = 0; i <= N; i++) {
+        const u = i / N, q = cv.getPointAt(u * cut), d = cv.getTangentAt(u * cut);
+        for (const e of [-1, 1]) { pos.push(q.x, q.y, q.z); tan.push(d.x, d.y, d.z); uv.push(u, e); rnd.push(seed * 7.31, w, len); }
+        if (i < N) { const a = base + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      }
+    }
+    const g = new THREE.BufferGeometry(), at = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
+    at('position', pos, 3); at('aTan', tan, 3); at('uv', uv, 2); at('aRnd', rnd, 3); g.setIndex(idx);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uOn: { value: 0 }, uCol: { value: new THREE.Color(1, 1, 1) }, uDark: { value: 1 } },
+      transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      vertexShader: `attribute vec3 aTan; attribute vec3 aRnd; uniform float uT; varying vec2 vU; varying vec3 vR;
+        void main(){
+          vU = uv; vR = aRnd; vec3 p = position; float u = uv.x;
+          p.y += sin(u * 7. - uT * 1.5 + aRnd.x) * .018 * u; p.z += sin(u * 5. - uT * 1.1 + aRnd.x * 1.7) * .03 * u;   // ondula cada vez mais longe da saída
+          vec3 sd = cross(aTan, normalize(cameraPosition - p)); sd /= max(length(sd), .25);
+          p += sd * uv.y * aRnd.y * (.35 + .65 * smoothstep(0., .5, u));   // abre ao afastar-se da saída
+          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+        }`,
+      fragmentShader: `uniform float uT; uniform float uOn; uniform vec3 uCol; uniform float uDark; varying vec2 vU; varying vec3 vR;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
+        void main(){
+          float s = vU.y, x = vU.x * vR.z;                         // x = metros desde a saída
+          float q = x - uT * .75;                                 // o ar anda a 0,75 m/s
+          float puff = smoothstep(.3, .85, n(vec2(q * 2.2, vR.x)));                 // baforadas (junto à saída o ar vê-se sempre)
+          float wisp = .35 + .65 * n(vec2(q * 4. + vR.x, s * 2.2 + vR.x * 3.));   // fios dentro da fita
+          float body = pow(max(0., 1. - s * s), 1.6);
+          float ends = smoothstep(.01, .08, x) * (1. - smoothstep(.35, 1., vU.x));
+          float a = clamp(body * ends * mix(.1 + .9 * puff, .75, 1. - smoothstep(.05, .3, x)) * wisp * .8, 0., 1.) * uOn;
+          vec3 c = mix(uCol, vec3(1.), .25 * pow(body, 3.) * puff);
+          gl_FragColor = vec4(c * a, a * (uDark > .5 ? .75 : .9));
+        }`,
+    });
+    const m = G.air = new THREE.Mesh(g, mat); m.renderOrder = 6; m.frustumCulled = false; m.visible = false; this.scene.add(m);   // depois dos vidros
+  }
+  _airFrame(now) {
+    const G = this.G, m = G.air, k = this.state.air; if (!m) return false;
+    const u = m.material.uniforms, dt = Math.min(.1, (now - (G.airT || now)) / 1000); G.airT = now;
+    const C = this._airCols ||= { on: new THREE.Color(1, 1, 1), hot: new THREE.Color().setRGB(1, .16, .07), cold: new THREE.Color().setRGB(.1, .48, 1) };
+    if (k) { if (u.uOn.value < .01) u.uCol.value.copy(C[k]); else u.uCol.value.lerp(C[k], 1 - Math.exp(-dt * 3)); }   // muda de cor aos poucos
+    u.uOn.value += ((k ? 1 : 0) - u.uOn.value) * (1 - Math.exp(-dt * 3)); u.uDark.value = this.state.dark ? 1 : 0;
+    u.uT.value = (u.uT.value + dt) % 600; m.visible = u.uOn.value > .004;
+    return m.visible || !!k;
+  }
+
   _sentryFloor(box) {
     const G = this.G, fl = G.wheels && G.wheels.fl, fr = G.wheels && G.wheels.fr; if (!fl || !fr) return;
     const ax = (fl.pos.x + fr.pos.x) / 2, inner = Math.abs(fl.pos.z - fr.pos.z) - .34;   // entre as faces de dentro dos pneus
@@ -1002,14 +1104,13 @@ export class CarScene {
     G.under.material.color.set(col);
     G.under.material.opacity = port * (S.dark ? .9 : .6);
     if (G.under.userData.dark !== S.dark) { G.under.userData.dark = S.dark; G.under.material.blending = S.dark ? THREE.CustomBlending : THREE.NormalBlending; G.under.material.premultipliedAlpha = S.dark; G.under.material.needsUpdate = true; }
-    const want = S.climate ? 1.4 + .35 * Math.sin(t * 1.6) : 0;
-    const d = (want - G.cabin.intensity) * .05; G.cabin.intensity += d;
+    const airOn = this._airFrame(now);
     // peças abertas e rodas com pressão baixa: a piscar a laranja
     const on = this._regionOn, op = S.open || {}, tw = S.tpmsWarn || {};
     const flags = [0, op.frunk, 0 /* bagageira: só o ponto */, op.df, op.dr, op.pf, op.pr, tw.fl, tw.fr, tw.rl, tw.rr];
     let warnOn = false; for (let i = 0; i < flags.length; i++) { on.value[i] = flags[i] ? 1 : 0; warnOn ||= !!flags[i]; }
     this._regionPulse.value = warnOn ? (.5 - .5 * Math.cos(t * Math.PI * 2 / 1.2)) * (S.dark ? .8 : .9) : 0;
-    G.animating = head > 0 || tail > 0 || port > 0 || Math.abs(d) > .002 || want > 0 || !!fx.honk || warnOn || heatOn || !!S.sentry;
+    G.animating = head > 0 || tail > 0 || port > 0 || airOn || !!fx.honk || warnOn || heatOn || !!S.sentry;
     if (G.portDot) {
       const po = !!(S.open && S.open.port);
       G.portDot.material.opacity = po ? .35 + .65 * (.5 - .5 * Math.cos(t * Math.PI * 2 / 1.2)) : 0;
