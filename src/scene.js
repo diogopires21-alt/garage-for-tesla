@@ -562,24 +562,30 @@ export class CarScene {
     const ax = (fl.pos.x + fr.pos.x) / 2, inner = Math.abs(fl.pos.z - fr.pos.z) - .34;   // entre as faces de dentro dos pneus
     const cx = Math.min(ax + .55, box.max.x - .5), cz = (fl.pos.z + fr.pos.z) / 2;
     const geo = new THREE.PlaneGeometry(2.0, inner);
-    // A luz é um ponto por baixo do carro (a ~30 cm do chão); o chão recebe-a como uma lâmpada real:
-    // muito forte por baixo e a cair suavemente para fora (lei do inverso do quadrado + ângulo).
+    // Como o scanner do K.I.T.T. (medido num vídeo da série, 20/12/2026): cada sítio por onde a luz passa acende quase logo,
+    // fica no máximo ~0,25 s e apaga-se devagar (~0,65 s); a luz tem sempre o mesmo tamanho e não pára nas pontas.
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uLight: { value: new THREE.Vector2(cx, cz) }, uDir: { value: 1 }, uOn: { value: 0 }, uDark: { value: 1 }, uH: { value: .3 } },
+      uniforms: { uLight: { value: new THREE.Vector2(cx, cz) }, uT: { value: 0 }, uZ: { value: new THREE.Vector2(cz, cz) }, uOn: { value: 0 }, uDark: { value: 1 } },
       transparent: true, depthWrite: false, toneMapped: false,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       // (os includes logdepthbuf só contam se se voltar a ligar o logarithmicDepthBuffer)
       vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv; varying vec2 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
       fragmentShader: `#include <logdepthbuf_pars_fragment>
-        uniform vec2 uLight; uniform float uDir; uniform float uOn; uniform float uDark; uniform float uH; varying vec2 vUv; varying vec2 vW;
-        float lit(vec2 c) {
-          vec2 d = (vW - c) * vec2(1.6, 1.0);          // oval: mais larga na direção das rodas
-          float h2 = uH * uH; return pow(h2 / (dot(d, d) + h2), 1.5);
-        }
+        uniform vec2 uLight; uniform float uT; uniform vec2 uZ; uniform float uOn; uniform float uDark; varying vec2 vUv; varying vec2 vW;
+        const float T = 1.05, HOLD = .25, FADE = .65, LEAD = .14;   // s: uma passagem; no máximo; a apagar; a acender
         void main(){
           #include <logdepthbuf_fragment>
-          float a = lit(uLight);
-          for (int i = 1; i <= 6; i++) a = max(a, lit(uLight - vec2(0., uDir * float(i) * .07)) * pow(.62, float(i)));   // rasto
+          // Para cada ponto do chão: há quanto tempo a luz passou por ele (ida ou volta) e quanto falta para voltar a passar.
+          // O brilho depende só disso (como as lâmpadas do K.I.T.T.): cheio logo a seguir à passagem, depois a apagar-se no sítio;
+          // à frente da luz só o acender rápido (LEAD). A luz vai e vem a velocidade constante, sem pausa nas pontas.
+          float len = uZ.y - uZ.x, u = (vW.y - uZ.x) / len, uc = clamp(u, 0., 1.), P = 2. * T, tc = mod(uT, P);
+          float a1 = mod(tc - T * uc, P), a2 = mod(tc - T * (2. - uc), P);
+          float age = min(a1, a2), next = min(P - a1, P - a2);
+          float b = max(1. - smoothstep(HOLD, HOLD + FADE, age), 1. - smoothstep(0., LEAD, next));
+          // para a frente e para trás do carro a luz é uma faixa de ~22 cm que acaba depressa, sem se espalhar para a
+          // frente do carro (reparo do Diogo, 20/12/2026); para lá das pontas cai suavemente
+          float dx = vW.x - uLight.x, dz = (u - uc) * len, hz = .07;
+          float a = b * exp(-dx * dx / (.11 * .11)) * pow(hz * hz / (dz * dz + hz * hz), 1.5) * 1.5;
           float edge = smoothstep(0., .12, vUv.y) * smoothstep(1., .88, vUv.y) * smoothstep(0., .15, vUv.x) * smoothstep(1., .85, vUv.x);
           a = clamp(a * 1.6, 0., 1.) * edge * uOn;
           vec3 c = vec3(1., .07, .02);
@@ -588,6 +594,7 @@ export class CarScene {
     });
     const m = G.sentry = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(cx, .006, cz); m.renderOrder = 5; this.scene.add(m);
     G.sentryZ = [cz - inner / 2 + .28, cz + inner / 2 - .28];
+    mat.uniforms.uZ.value.set(G.sentryZ[0], G.sentryZ[1]);
     G.sentryAxleX = ax;
     // o verde do carregamento apaga-se à volta do eixo da frente quando o sentinela está ligado
     const um = G.under.material, mask = this._underMask = { value: 0 }, mx = { value: cx };
@@ -1017,9 +1024,9 @@ export class CarScene {
     if (G.sentry) {
       const on = S.sentry ? 1 : 0, u = G.sentry.material.uniforms;
       u.uOn.value += (on - u.uOn.value) * .08; u.uDark.value = S.dark ? 1 : 0;
-      // vai e vem a velocidade constante (onda triangular), 1,4 s em cada sentido
-      const ph = (t / 1.4) % 2, pos = ph < 1 ? ph : 2 - ph, z = G.sentryZ[0] + (G.sentryZ[1] - G.sentryZ[0]) * pos;
-      u.uLight.value.y = z; u.uDir.value = ph < 1 ? 1 : -1;
+      // o movimento (vai e vem, 1,05 s em cada sentido) e o rasto calculam-se no shader a partir do tempo;
+      // passa-se o tempo já reduzido a um ciclo (2,1 s) para não perder precisão
+      u.uT.value = t % 2.1;
       this._underMask.value = u.uOn.value;
     }
     if (this._wcLeds(t)) G.animating = true;
