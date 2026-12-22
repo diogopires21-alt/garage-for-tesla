@@ -5,7 +5,7 @@ import './editor.js';
 import { CarScene } from './scene.js';
 import { REPO, client, feedbackUrl } from './feedback.js';
 
-export const VERSION = '1.17.0';
+export const VERSION = '1.18.0';
 const modelInfo = key => MODELS[key] || MODELS[DEFAULT_MODEL];
 const modelUrl = m => new URL('./' + m.file, import.meta.url).href;
 const BAD = new Set(['unavailable', 'unknown', '', null, undefined]);
@@ -69,7 +69,7 @@ class GarageForTeslaCard extends HTMLElement {
   get hass() { return this._hass; }
 
   connectedCallback() { this._ordReq = false; clearInterval(this._tick); this._tick = setInterval(() => { if (this._built && this._hass && this._config) this._render(); }, 60000); if (this._scene) this._scene.start(); if (this._onWin) { addEventListener('resize', this._onWin); if (window.visualViewport) visualViewport.addEventListener('resize', this._onWin); this._layout(); } }
-  disconnectedCallback() { clearInterval(this._tick); if (this._scene) this._scene.stop(); if (this._onWin) { removeEventListener('resize', this._onWin); if (window.visualViewport) visualViewport.removeEventListener('resize', this._onWin); } }
+  disconnectedCallback() { clearInterval(this._tick); clearTimeout(this._presT); if (this._scene) this._scene.stop(); if (this._onWin) { removeEventListener('resize', this._onWin); if (window.visualViewport) visualViewport.removeEventListener('resize', this._onWin); } }
 
   // ---------- estrutura ----------
   _build() {
@@ -81,7 +81,7 @@ class GarageForTeslaCard extends HTMLElement {
           <canvas aria-label="3D"></canvas>
           <div class="loading">…</div>
           <header class="hdr">
-            <div class="name"></div>
+            <div class="nm"><div class="name"></div><button class="pres" hidden><ha-icon icon="mdi:account"></ha-icon><span class="led"></span></button></div>
             <div class="batt"><span class="b1 mi"><span class="cell"><span class="fill"></span></span><ha-icon class="bolt" icon="mdi:lightning-bolt"></ha-icon><span class="pct"></span></span><span class="rng mi"></span></div>
             <div class="line status"></div>
             <div class="line temps"></div>
@@ -101,7 +101,7 @@ class GarageForTeslaCard extends HTMLElement {
         <div class="scrim wcs"><div class="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-label="Wall Connector"><div class="wh"><ha-icon icon="mdi:ev-station"></ha-icon><b>Wall Connector</b><button class="st"></button><button class="x"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="list"></div></div></div>
       </div></ha-card>`;
     const $ = s => sr.querySelector(s);
-    this.$ = { root: $('.root'), stage: $('.stage'), canvas: $('canvas'), loading: $('.loading'), name: $('.name'), batt: $('.batt'), fill: $('.fill'), pct: $('.pct'), rng: $('.rng'),
+    this.$ = { root: $('.root'), stage: $('.stage'), canvas: $('canvas'), loading: $('.loading'), name: $('.name'), pres: $('.pres'), batt: $('.batt'), fill: $('.fill'), pct: $('.pct'), rng: $('.rng'),
       status: $('.status'), temps: $('.temps'), alerts: $('.alerts'), tags: $('.tags'), odo: $('.odo'), shortcuts: $('.shortcuts'), tyres: $('.tyres'), menu: $('.menu'), menuBtn: $('.menubtn'),
       scrim: $('.scrim'), wcs: $('.wcs'), batt1: $('.b1'), toast: $('.toast'), foot: $('.foot') };
     this.$.scrim.querySelector('.no').onclick = () => this._closeConfirm(false);
@@ -109,6 +109,7 @@ class GarageForTeslaCard extends HTMLElement {
     this.$.scrim.onclick = e => { if (e.target === this.$.scrim) this._closeConfirm(false); };
     this.$.scrim.addEventListener('keydown', e => { if (e.key === 'Escape') this._closeConfirm(false); });
     this.$.menuBtn.onclick = () => this._menu(true);
+    this.$.pres.onclick = () => this._toast(this.$.pres.title);
     sr.querySelector('.mscrim').onclick = () => this._menu(false);
     // informações com histórico e linhas do painel do Wall Connector: um só ouvinte (o conteúdo é refeito quando os valores mudam)
     const more = e => { const el = e.target.closest && e.target.closest('[data-mi],[data-id]'); if (el) { e.preventDefault(); this._more(el.dataset.id || this._ent(el.dataset.mi)); } };
@@ -229,7 +230,7 @@ class GarageForTeslaCard extends HTMLElement {
 
     if (!this._device || !Object.keys(this._map).length) {
       if (this._structKey !== 'empty') { this._structKey = 'empty'; this._menuTitle(false); this.$.menu.innerHTML = `<div class="empty">${esc(this._t('no_car'))}</div>`; this._feedback(this.$.menu); }
-      this.$.name.textContent = c.name || 'Tesla';
+      this.$.name.textContent = c.name || 'Tesla'; this.$.pres.hidden = true;
       return;
     }
     // reconstrói menu/atalhos só quando muda a estrutura
@@ -391,6 +392,7 @@ class GarageForTeslaCard extends HTMLElement {
     const $ = this.$, c = this._config;
     const dev = this._hass.devices && this._hass.devices[this._device];
     $.name.textContent = c.name || (dev && (dev.name_by_user || dev.name)) || 'Tesla';
+    this._renderPresence();
     const b = this._num('battery'), rng = this._num('range'), ci = this._chargeInfo();
     $.fill.style.width = (b == null ? 0 : Math.max(4, Math.min(100, b))) + '%';
     $.pct.textContent = b == null ? '—' : this._fmt(b) + ' %';
@@ -431,6 +433,27 @@ class GarageForTeslaCard extends HTMLElement {
     for (const k of ['fl', 'fr', 'rl', 'rr']) { const s = this._ok('tpms_warn_' + k); if (s && s.state === 'on') { al.push(`<span class="alert mi"${this._miAttr(this._hasMi('tpms_' + k) ? 'tpms_' + k : 'tpms_warn_' + k)}><ha-icon icon="mdi:car-tire-alert"></ha-icon>${esc(this._t('tyres'))}</span>`); break; } }
     const up = this._ok('update'); if (up && up.state === 'on') al.push(`<span class="alert info mi"${this._miAttr('update')}><ha-icon icon="mdi:update"></ha-icon>${esc(this._t('update'))}</span>`);
     this._html($.alerts, al.join(''));
+  }
+
+  // presença no carro (pedido #9): silhueta com um LED ao lado do nome; tocar explica o que quer dizer.
+  // Não se sabe se o sensor da Tesla conta só o condutor, por isso os textos dizem só "presença"
+  _renderPresence() {
+    const el = this.$.pres, s = this._config.presence === false ? null : this._ok('user_present');
+    clearTimeout(this._presT);
+    el.hidden = !s;
+    if (!s) { this._presSeen = null; return; }
+    const onl = this._ok('online'), rs = this._ok('ro_state');
+    let on = s.state === 'on';
+    if ((onl && onl.state === 'off') || (rs && /^asleep$/i.test(rs.state))) { on = false; this._presSeen = null; }   // a dormir: um "on" que tenha ficado é antigo
+    else if (on) { this._presSeen = s.entity_id; this._presOff = 0; }
+    else if (this._presSeen === s.entity_id) {   // o sensor falha uns segundos em andamento: só apaga ao fim de 15 s
+      const now = Date.now(); this._presOff ||= now;
+      const left = 15e3 - Math.max(now - this._presOff, now - Date.parse(s.last_changed) || 0);
+      if (left > 0) { on = true; this._presT = setTimeout(() => this._renderPresence(), left + 50); } else this._presSeen = null;
+    }
+    const txt = this._t(on ? 'pres_on' : 'pres_off');
+    el.classList.toggle('on', on);
+    if (el.title !== txt) { el.title = txt; el.setAttribute('aria-label', txt); }
   }
 
   _renderFoot() {

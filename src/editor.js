@@ -44,6 +44,7 @@ class GarageForTeslaCardEditor extends HTMLElement {
       { name: 'charger', selector: { select: { mode: 'dropdown', options: ['plugged', 'always', 'off'].map(k => ({ value: k, label: t(h, 'wc_' + k) })) } } },
       { name: 'mobile_mode', selector: { select: { mode: 'dropdown', options: ['same', 'own'].map(k => ({ value: k, label: t(h, 'mob_' + k) })) } } },
       ...buttons(pc, ''), ...(mob ? buttons(mob, M) : []),
+      ...(this._presence ? [{ name: 'presence', selector: { boolean: {} } }] : []),
       { name: 'feedback', selector: { boolean: {} } },
     ];
   }
@@ -101,8 +102,9 @@ class GarageForTeslaCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const h = this._hass, dev = this._config.device_id || findTeslaVehicle(h), found = detectEntities(h, dev);
-    const data = Object.assign({ car_model: 'model3_highland', color: 'pearl_white', interior: 'white', theme: 'auto', drive_side: 'lhd', charger: 'plugged', feedback: true }, this._config);
+    const data = Object.assign({ car_model: 'model3_highland', color: 'pearl_white', interior: 'white', theme: 'auto', drive_side: 'lhd', charger: 'plugged', presence: true, feedback: true }, this._config);
     const access = ACCESS_KEYS.filter(k => this._has(found, k) || (k === 'charge_port' && (found.charging || data.entities?.charging)));   // só leitura (TeslaMate): a etiqueta da porta de carga vem do estado da carga
+    this._presence = this._has(found, 'user_present') || !!(this._config.teslamate_device_id && detectEntities(h, this._config.teslamate_device_id).user_present);
     this._actions = Object.keys(SLOTS).some(k => SLOTS[k].kind === 'action' && this._has(found, k));
     const pick = l => ({ ...(access.length ? { access_controls: l.access_controls } : {}), shortcuts: l.shortcuts, menu: l.menu });
     const c = this._config, pc = this._lists(c, found, access), mob = c.mobile && this._lists({ ...c, ...c.mobile }, found, access);

@@ -14,6 +14,7 @@ A 3D dashboard card for Home Assistant that puts your Tesla front and centre: a 
 - **Charger next to the car**: a Wall Connector on a pedestal while charging at a normal (AC) charger, with the handle in the charge port and the light bar showing the state (green running while charging, blue when plugged in but not charging); a Supercharger V4 while fast charging. Option to show the Wall Connector always (cable coiled when unplugged) or no charger at all.
 - **Tap the Wall Connector** to see its readings (last session, total energy, temperatures, current, voltage), if you have the Tesla Wall Connector integration.
 - **Your own order**: the pencil next to "Controls" lets you drag the groups and controls into the order you like. It is saved for your Home Assistant user, so it is the same on your phone and computer.
+- **Presence**: a small light next to the car's name turns green when the car detects someone inside, and grey when it doesn't. Tap it to see what it means. It is only shown if your integration has the sensor, and it is not a safety feature: grey does not guarantee the car is empty.
 - **History**: tap the battery, range, status, location, temperatures, odometer, tyre pressures or warnings to open Home Assistant's own history for that sensor.
 - **Controls menu on the right**, grouped like iOS Settings: security, climate, charging, doors & windows, quick actions. You choose which ones appear.
 - **Shortcut row** under the car (lights, horn, climate, windows, frunk… you pick).
@@ -99,6 +100,7 @@ mobile:                              # optional, separate buttons on the phone (
   access_controls: []
   shortcuts: [lock, climate, frunk, trunk, windows]
 confirm: true                        # ask before unlock / frunk / trunk
+presence: true                       # false hides the presence light next to the car's name
 feedback: true                       # false hides "Suggest an idea" and "Report a problem" at the end of the menu
 entities:                            # optional overrides
   battery: sensor.my_car_battery
@@ -155,6 +157,7 @@ The card finds these sensors by itself with Tessie, Teslemetry, Tesla Fleet and 
 | `location` | `device_tracker` | `home` or `not_home`. Any other zone name is shown as it is |
 | `online` | `binary_sensor` | Car awake: `on` = awake, `off` = asleep |
 | `update` | `update` | Software update: `on` = an update is available |
+| `user_present` | `binary_sensor` | Presence in the car, as reported by the car: `on` = green light next to the name, `off` = grey |
 | `door_df`, `door_dr`, `door_pf`, `door_pr` | `binary_sensor` | Doors (driver front, driver rear, passenger front, passenger rear): `on` = open |
 
 Example with the charge cable and the location set by hand:

@@ -24,6 +24,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 
 .hdr{position:absolute;left:32px;top:28px;right:32px;pointer-events:none;display:flex;flex-direction:column;gap:6px}
 .hdr .name{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:.2px;font-family:"SF Pro Display",var(--font)}
+.nm{display:flex;align-items:center;gap:4px;max-width:calc(100% - var(--menu-w,0px))}
+.nm .name{min-width:0}
+.pres{flex:none;display:inline-flex;align-items:center;gap:5px;height:44px;margin:-8px 0;padding:0 10px;border-radius:12px;color:var(--fg2);pointer-events:auto}
+.pres[hidden]{display:none}
+.pres ha-icon{--mdc-icon-size:24px}
+.pres .led{width:9px;height:9px;border-radius:50%;background:var(--fg3);transition:background .3s,box-shadow .3s}
+.pres.on .led{background:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 25%,transparent),0 0 10px 2px color-mix(in srgb,var(--green) 70%,transparent)}
+.pres:active{opacity:.55}
 .batt{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;margin-top:2px}
 .batt .cell{position:relative;width:34px;height:15px;border-radius:5px;border:1.5px solid var(--fg3);padding:1.5px}
 .batt .cell:after{content:"";position:absolute;right:-4.5px;top:4px;width:2.5px;height:5px;border-radius:0 2px 2px 0;background:var(--fg3)}
@@ -252,6 +260,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .root.narrow.menu-info .menubtn{width:40px;padding:0;gap:0;justify-content:center}
 .root.narrow.menu-info .menubtn ha-icon{--mdc-icon-size:20px}
 .root.narrow.menu-info .menu{height:auto;max-height:80%}
+.root.narrow .nm:has(.pres:not([hidden])){max-width:calc(100% - 126px)}
 .root.narrow .hdr{left:20px;top:20px} .root.narrow .hdr .name{font-size:28px}
 .root.narrow .foot{grid-template-columns:1fr 1fr;padding:0 20px 18px}
 .root.narrow .shortcuts{grid-column:1 / -1;grid-row:1;gap:8px}

@@ -112,6 +112,7 @@ const mkE = () => [
   ['device_tracker.' + P + 'localizacao', 'location', 'home', {}],
   ['binary_sensor.' + P + 'estado', 'state', 'on', {}],
   ['update.' + P + 'atualizacao', 'update', 'off', {}],
+  ...(q.get('pres') === 'none' ? [] : [['binary_sensor.' + P + (CUSTOM ? 'user_present' : 'utilizador_presente'), CUSTOM ? null : 'vehicle_state_is_user_present', q.get('pres') ? 'on' : 'off', {}]]),   // ?pres=1: presença; ?pres=none: sem o sensor
   ['binary_sensor.' + P + 'porta_da_frente_do_condutor', 'vehicle_state_df', q.get('door') ? 'on' : 'off', {}],
   ['binary_sensor.' + P + 'porta_traseira_do_condutor', 'vehicle_state_dr', q.get('doors') ? 'on' : 'off', {}],
   ['binary_sensor.' + P + 'porta_da_frente_do_passageiro', 'vehicle_state_pf', q.get('doors') ? 'on' : 'off', {}],
@@ -203,6 +204,7 @@ const mkTM = () => {
     ['binary_sensor.' + TP + 'driver_rear_door_open', q.get('doors') ? 'on' : 'off', { device_class: 'door' }],
     ['binary_sensor.' + TP + 'passenger_front_door_open', q.get('doors') ? 'on' : 'off', { device_class: 'door' }],
     ['binary_sensor.' + TP + 'passenger_rear_door_open', q.get('doors') ? 'on' : 'off', { device_class: 'door' }],
+    ['binary_sensor.' + TP + 'is_user_present', q.get('pres') ? 'on' : 'off', { device_class: 'presence' }],
     ['binary_sensor.' + TP + 'windows_open', 'off', { device_class: 'window' }],
   ];
 };
@@ -366,7 +368,7 @@ body.light #edpanel{background:#fff;color:#1b1d20}body.light #edpanel select,bod
 document.head.appendChild(edCss); document.body.appendChild(edPanel);
 let edCfg = null, edEl = null, edSync = null;   // edSync: passa o que se escolhe no editor para a barra do protótipo
 // o que só se escolhe no editor mantém-se quando se mexe na barra do protótipo
-const edKeep = () => Object.fromEntries(['access_controls', 'shortcuts', 'menu', 'mobile', 'name', 'height', 'feedback'].filter(k => edCfg && k in edCfg).map(k => [k, edCfg[k]]));
+const edKeep = () => Object.fromEntries(['access_controls', 'shortcuts', 'menu', 'mobile', 'name', 'height', 'presence', 'feedback'].filter(k => edCfg && k in edCfg).map(k => [k, edCfg[k]]));
 function showEditor() {
   if (!edEl) {
     edEl = document.createElement('garage-for-tesla-card-editor');
@@ -407,19 +409,19 @@ if (demo) {
     pt: { lang: 'Idioma', units: 'Unidades', metric: 'Métricas (km)', imperial: 'Imperiais (milhas)', model: 'Modelo', theme: 'Tema', dark: 'Escuro', light: 'Claro', color: 'Cor', int: 'Interior', white: 'Branco', black: 'Preto',
       chg: 'Carga', off: 'Cabo desligado', wc: 'A carregar (normal)', stopped: 'Cabo ligado, sem carregar', sc: 'A carregar (Supercharger)',
       wcl: 'Carregador', plugged: 'Só com o cabo ligado', always: 'Sempre', never: 'Nunca',
-      tw: 'Aviso de pneu', door: 'Porta aberta', unl: 'Destrancado', mob: 'Telemóvel', intg: 'Integração', tmOnly: 'Só TeslaMate', ed: 'Editor' },
+      tw: 'Aviso de pneu', door: 'Porta aberta', pres: 'Presença', unl: 'Destrancado', mob: 'Telemóvel', intg: 'Integração', tmOnly: 'Só TeslaMate', ed: 'Editor' },
     en: { lang: 'Language', units: 'Units', metric: 'Metric (km)', imperial: 'Imperial (miles)', model: 'Model', theme: 'Theme', dark: 'Dark', light: 'Light', color: 'Colour', int: 'Interior', white: 'White', black: 'Black',
       chg: 'Charging', off: 'Cable unplugged', wc: 'Charging (normal)', stopped: 'Plugged in, not charging', sc: 'Charging (Supercharger)',
       wcl: 'Charger', plugged: 'Only when plugged in', always: 'Always', never: 'Never',
-      tw: 'Tyre warning', door: 'Door open', unl: 'Unlocked', mob: 'Phone', intg: 'Integration', tmOnly: 'TeslaMate only', ed: 'Editor' },
+      tw: 'Tyre warning', door: 'Door open', pres: 'Presence', unl: 'Unlocked', mob: 'Phone', intg: 'Integration', tmOnly: 'TeslaMate only', ed: 'Editor' },
     fr: { lang: 'Langue', units: 'Unités', metric: 'Métriques (km)', imperial: 'Impériales (miles)', model: 'Modèle', theme: 'Thème', dark: 'Sombre', light: 'Clair', color: 'Couleur', int: 'Intérieur', white: 'Blanc', black: 'Noir',
       chg: 'Recharge', off: 'Câble débranché', wc: 'En charge (normale)', stopped: 'Branché, sans recharge', sc: 'En charge (Superchargeur)',
       wcl: 'Borne', plugged: 'Véhicule branché uniquement', always: 'Toujours', never: 'Jamais',
-      tw: 'Alerte pneu', door: 'Porte ouverte', unl: 'Déverrouillé', mob: 'Téléphone', intg: 'Intégration', tmOnly: 'TeslaMate uniquement', ed: 'Éditeur' },
+      tw: 'Alerte pneu', door: 'Porte ouverte', pres: 'Présence', unl: 'Déverrouillé', mob: 'Téléphone', intg: 'Intégration', tmOnly: 'TeslaMate uniquement', ed: 'Éditeur' },
     de: { lang: 'Sprache', units: 'Einheiten', metric: 'Metrisch (km)', imperial: 'Imperial (Meilen)', model: 'Modell', theme: 'Design', dark: 'Dunkel', light: 'Hell', color: 'Lackfarbe', int: 'Innenraum', white: 'Weiß', black: 'Schwarz',
       chg: 'Laden', off: 'Kabel nicht eingesteckt', wc: 'Lädt (normal)', stopped: 'Eingesteckt, lädt nicht', sc: 'Lädt (Supercharger)',
       wcl: 'Ladestation', plugged: 'Nur wenn eingesteckt', always: 'Immer', never: 'Nie',
-      tw: 'Reifenwarnung', door: 'Tür offen', unl: 'Entriegelt', mob: 'Handy', intg: 'Integration', tmOnly: 'Nur TeslaMate', ed: 'Editor' },
+      tw: 'Reifenwarnung', door: 'Tür offen', pres: 'Anwesenheit', unl: 'Entriegelt', mob: 'Handy', intg: 'Integration', tmOnly: 'Nur TeslaMate', ed: 'Editor' },
   };
   const colOpts = () => MODELS[C.model].colors.map(k => `<option value="${k}"${k === C.color ? ' selected' : ''}>${t(hass, k)}</option>`).join('');
   const languageOptions = languages.map(code => {
@@ -441,6 +443,7 @@ if (demo) {
     <label>${L.wcl} <select id="dWc"><option value="plugged">${L.plugged}</option><option value="always">${L.always}</option><option value="off">${L.never}</option></select></label>
     <label><input type="checkbox" id="dTw"> ${L.tw}</label>
     <label><input type="checkbox" id="dDoor"> ${L.door}</label>
+    <label><input type="checkbox" id="dPres"> ${L.pres}</label>
     <label><input type="checkbox" id="dUnl"> ${L.unl}</label>
     <label><input type="checkbox" id="dMob"> ${L.mob}</label>
     <label>${L.intg} <select id="dIntg"><option value="tessie">Tessie / Teslemetry / Fleet</option><option value="custom">Tesla Custom</option><option value="teslamate">${L.tmOnly}</option><option value="fleet_tm">Tesla Fleet + TeslaMate</option></select></label>
@@ -449,7 +452,7 @@ if (demo) {
     const $ = id => demo.querySelector('#' + id);
     $('dLang').value = lang(hass); $('dUnits').value = IMP ? 'imperial' : 'metric';$('dModel').value = C.model; $('dTheme').value = C.theme; $('dInt').value = C.interior; $('dDs').value = C.ds;
     $('dChg').value = C.chg; $('dWc').value = C.wc; $('dIntg').value = INTEG;
-    $('dTw').checked = !!C.tw; $('dDoor').checked = !!C.door; $('dUnl').checked = !!C.unl; $('dMob').checked = !!C.mobile; $('dEd').checked = !!C.ed;
+    $('dTw').checked = !!C.tw; $('dDoor').checked = !!C.door; $('dPres').checked = !!C.pres; $('dUnl').checked = !!C.unl; $('dMob').checked = !!C.mobile; $('dEd').checked = !!C.ed;
   };
   bar();
   // sem isto, mexer na barra desfazia o que se tinha escolhido no editor (o volante voltava à esquerda; reparo do Diogo, 21/12/2026)
@@ -482,6 +485,7 @@ if (demo) {
     put('binary_sensor.' + TP + 'plugged_in', plugged ? 'on' : 'off'); put('binary_sensor.' + TP + 'charge_port_door_open', plugged ? 'on' : 'off');
     put('binary_sensor.' + TP + 'tpms_soft_warning_rl', C.tw ? 'on' : 'off'); put('sensor.' + TP + 'tpms_pressure_rl', C.tw ? '2.4' : '2.9');
     put('binary_sensor.' + TP + 'driver_front_door_open', C.door ? 'on' : 'off'); put('binary_sensor.' + TP + 'doors_open', C.door ? 'on' : 'off');
+    for (const id of [P + 'utilizador_presente', P + 'user_present', TP + 'is_user_present']) put('binary_sensor.' + id, C.pres ? 'on' : 'off');
     put('lock.' + P + 'fechadura', C.unl ? 'unlocked' : 'locked'); put('binary_sensor.' + TP + 'locked', C.unl ? 'on' : 'off');
     LAG = CUSTOM ? 30000 : 0;   // Tesla Custom: o HA só sabe do clima na leitura seguinte
     app.classList.toggle('mobile', C.mobile);
@@ -508,6 +512,7 @@ if (demo) {
       case 'dWc': C.wc = v; break;
       case 'dTw': C.tw = v; break;
       case 'dDoor': C.door = v; break;
+      case 'dPres': C.pres = v; break;
       case 'dUnl': C.unl = v; break;
       case 'dMob': C.mobile = v; break;
       case 'dIntg': INTEG = v; CUSTOM = INTEG === 'custom'; setup(); break;
