@@ -505,23 +505,21 @@ def front_seat(x, y, w=.53):
     for k in (-.15, .15): box(x - .12, x + .62, y + k - .012, y + k + .012, FL, FL + .022, 'Gloss', 'Gloss')        # calhas
 for y in (.42, -.42): front_seat(-.04, y)
 
-# banco corrido de trás (fotos): três lugares com o encosto de cabeça em escudo preso ao encosto (sem hastes); o do meio tem o apoio
-# de braço em baixo, com dois porta-copos
+# banco corrido de trás (fotos): três lugares com o encosto de cabeça em escudo preso ao encosto (sem hastes); o do meio é mais
+# estreito e tem o apoio de braço fechado (recolhido no encosto), por isso o encosto é inteiro e liso
 RX, RZ = -.84, .70                                                                          # frente do assento em RX + .45
-def rear_back(y, hw, hr, lower=0.):
+def rear_back(y, hw, hr, grooves=(.30,)):
     """encosto de trás quase direito; hr: meia largura do encosto de cabeça (escudo: estreito em baixo, largo em cima)"""
     rows = [(.0, hw, .03, .08, .008, .06), (.45, hw, .034, .078, .008, .06), (.69, hw - .004, .03, .075, .008, .06), (.718, hw - .014, .024, .07, .004, .05),
             (.728, hr * .74, .018, .058, .002, .03), (.75, hr * .76, .036, .064, .002, .03), (.86, hr, .04, .065, .002, .03), (.965, hr, .038, .062, .002, .03), (.988, hr * .98, .034, .058, .002, .03), (1.0, hr * .9, .02, .04, 0, .02)]   # topo direito e escudo por cima
-    backrest(RX + .0, RZ + .12, RX - .075, RZ + .86, y, [r for r in rows if r[0] >= lower], grooves=(.30,) if lower < .3 else ())
+    backrest(RX + .0, RZ + .12, RX - .075, RZ + .86, y, rows, grooves=grooves)
 for y, w in ((.46, .50), (-.46, .50)):
     cushion(RX, y, w, RZ, [(-.02, .148, .01, 1, .02, .07), (.10, .152, .01, 1, .02, .07), (.36, .154, .01, 1, .02, .07), (.41, .146, .006, .98, .03, .07),
                            (.435, .125, .003, .96, .05, .07), (.45, .09, 0, .93, .08, .07)], grooves=(.33,))
     rear_back(y, .245, .15)
-cushion(RX, 0, .40, RZ, [(-.02, .145, .006, 1, .02, .05), (.36, .15, .006, 1, .02, .05), (.41, .142, .004, .98, .03, .05), (.45, .09, 0, .93, .08, .05)])
-rear_back(0, .195, .125, lower=.5)                                                         # lugar do meio: só a parte de cima (o resto é o apoio de braço)
-sheet([[Vector((RX - .045 + .006 * t, yy, RZ + .14 + .30 * t)) for yy in (-.15, .15)] for t in (0, 1)], 'interior', 'interior', (1, 0, .1), 0, 0)
-box(RX + .02, RX + .40, -.15, .15, RZ + .145, RZ + .30, 'interior', 'interior', .025)                              # apoio de braço
-for yy in (-.064, .064): prism(ngon(RX + .30, yy, .041), RZ + .297, RZ + .302, 'Under', 'Under', axis='z')         # porta-copos
+cushion(RX, 0, .40, RZ, [(-.02, .145, .008, 1, .02, .05), (.10, .149, .008, 1, .02, .05), (.36, .151, .008, 1, .02, .05), (.41, .143, .005, .98, .03, .05),
+                         (.435, .122, .003, .96, .05, .05), (.45, .09, 0, .93, .08, .05)], grooves=(.33,))
+rear_back(0, .195, .125, grooves=())
 box(RX - .09, RX + .43, -.80, .80, FL, RZ + .03, 'interior', 'interior', .02)
 
 # ---- tablier (cimo escuro, faixa clara de lado a lado, parte de baixo escura) e ecrã à frente dele
