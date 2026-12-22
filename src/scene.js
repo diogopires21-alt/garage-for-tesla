@@ -71,6 +71,36 @@ float gftTrunk(vec3 f) {
   return min(min(min(f.z - zl, 1. - zl - f.z), min(f.y - .44, .95 - f.y)), .19 - f.x);
 }`;
 
+// Aço escovado (Cybertruck): as chapas são planas e no estúdio ficavam quase pretas e sem vida. Reflete um céu claro, um horizonte
+// a meio-tom e um chão escuro, com variação à volta, para cada plano ter o seu tom e um degradê, como nas fotografias do carro.
+function steelEnv() {
+  const env = new THREE.Scene(), g = new THREE.SphereGeometry(10, 64, 48), p = g.attributes.position, c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) / 10, a = Math.atan2(p.getZ(i), p.getX(i)), s = (x, y0, y1) => { const t = Math.min(1, Math.max(0, (x - y0) / (y1 - y0))); return t * t * (3 - 2 * t); };
+    const side = .8 + .3 * Math.sin(2 * a + .9) + .3 * Math.sin(7 * a + .4), k = y < 0 ? .07 + .43 * s(y, -.5, .02) * side : .5 * side + (1.25 - .5 * side) * s(y, .05, .8);
+    c[i * 3] = k; c[i * 3 + 1] = k; c[i * 3 + 2] = k * (y > 0 ? 1.05 : 1.01);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  env.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
+  return env;
+}
+
+// Tecido perfurado (meio dos bancos do Cybertruck): furinhos de ~3 mm a cada 6,7 mm (no real são mais pequenos, mas assim veem-se) desenhados no próprio material, pela posição no mundo e pela face
+// mais virada para a câmara de cada eixo; de longe desaparecem (sem padrões tremidos), de perto veem-se como nas fotografias.
+function perforate(m) {
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPerfW; varying vec3 vPerfN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPerfW = (modelMatrix * vec4(transformed, 1.0)).xyz; vPerfN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPerfW; varying vec3 vPerfN;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { vec3 an = abs(vPerfN); vec2 q = (an.x > an.y && an.x > an.z ? vPerfW.yz : an.y > an.z ? vPerfW.xz : vPerfW.xy) * 150.0;
+          q.x += .5 * floor(mod(q.y, 2.0)); vec2 g = fract(q) - .5; float w = fwidth(q.x) + fwidth(q.y);
+          float hole = smoothstep(.25, .15, length(g)) * (1.0 - smoothstep(.7, 1.4, w));
+          diffuseColor.rgb *= 1.0 - .6 * hole; }`);
+  };
+  m.customProgramCacheKey = () => 'gft-perf'; m.needsUpdate = true;
+}
+
 export class CarScene {
   constructor(canvas, modelUrl, opts = {}) {
     this.canvas = canvas; this.modelUrl = modelUrl; this.opts = opts;
@@ -324,7 +354,7 @@ export class CarScene {
   //   carro, por isso aí espelham-se só os triângulos sem um igual do outro lado (o resto é simétrico: não ficam frestas).
   // Medidas em metros, com o carro ao centro (frente = +X, esquerda = −Z); o volante está a ~37 cm do centro em todos os modelos.
   _rightHand(box) {
-    const v = new THREE.Vector3(), all = [], skip = /paint|glass|sub31|light|lamp|tyre|seats|ln7mtl|mirror/i;
+    const v = new THREE.Vector3(), all = [], skip = /paint|glass|sub31|light|lamp|tyre|seats|piping|ln7mtl|mirror/i;
     this.G.car.traverse(o => {
       if (!o.isMesh || !o.geometry.index || skip.test(o.material.name)) return;
       const g = o.geometry, pos = g.attributes.position, idx = g.index, n = pos.count, P = new Float32Array(n * 3), par = new Int32Array(n), seen = new Map(), comp = new Map();
@@ -426,8 +456,9 @@ export class CarScene {
       return res;
     };
     // bancos: frente/trás pela ilha (cada banco é um conjunto de ilhas), esquerda/direita por triângulo; o lugar do meio atrás não tem aquecimento próprio
-    const seatName = mats['Seats'] ? 'Seats' : (this.opts.seatName || 'Ln7Mtl'), cut = this.opts.seatSplit || .37;
-    for (const o of [...(mats[seatName] || [])]) {
+    // modelos nossos (Cybertruck): o meio dos bancos é outro material (SeatsInsert, tecido perfurado) e também aquece
+    const cut = this.opts.seatSplit || .37, seatNames = mats['Seats'] ? ['Seats', 'SeatsInsert'].filter(n => mats[n]) : [this.opts.seatName || 'Ln7Mtl'];
+    for (const seatName of seatNames) for (const o of [...(mats[seatName] || [])]) {
       if (!o.geometry.index) continue;
       const { find, F, comp } = islands(o);
       const parts = split(o, (a, b, c) => {
@@ -438,7 +469,8 @@ export class CarScene {
         return sz < .5 - m ? (front ? 'fl' : 'rl') : sz > .5 + m ? (front ? 'fr' : 'rr') : null;
       });
       for (const [k, m] of Object.entries(parts)) {
-        if (seatName === 'Seats') m.userData.seatMat = m.material;   // o interior branco/preto muda a cor neste material
+        if (mats['Seats']) m.userData.seatMat = m.material;   // o interior branco/preto muda a cor neste material
+        if (seatName === 'SeatsInsert') perforate(m.material);   // a cópia do material não leva o desenho dos furinhos
         G.heat.seats[k].push(m); mats[seatName].push(m);
       }
     }
@@ -508,6 +540,12 @@ export class CarScene {
       const g = o.geometry, pos = g.attributes.position, idx = g.index, n = pos.count;
       if (/^HoodPatch/.test(o.name)) {   // remendo do capô (models/tools/hood-patch.mjs): é capô inteiro
         g.setAttribute('aRegion', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); g.setAttribute('aTrunk', new THREE.BufferAttribute(new Float32Array(n), 1));
+        this._patchRegion(o.material); return;
+      }
+      const own = /^Paint_(body|frunk|frontL|rearL|frontR|rearR)/.exec(o.name);
+      if (own) {   // modelos nossos: cada chapa já traz a zona no nome, não é preciso adivinhar
+        const rg = { body: 0, frunk: 1, frontL: 3, rearL: 4, frontR: 5, rearR: 6 }[own[1]];
+        g.setAttribute('aRegion', new THREE.BufferAttribute(new Float32Array(n).fill(rg), 1)); g.setAttribute('aTrunk', new THREE.BufferAttribute(new Float32Array(n), 1));
         this._patchRegion(o.material); return;
       }
       const par = new Int32Array(n); for (let i = 0; i < n; i++) par[i] = i;
@@ -591,7 +629,11 @@ export class CarScene {
     const G = this.G; if (!G.mats || !G.box) return;
     if (G.mats['Seats']) {   // modelos preparados com os bancos à parte: basta mudar a cor
       const white = this.state.interior !== 'black';
-      G.mats['Seats'].forEach(o => { if (!o.userData.seatMat) o.material = o.userData.seatMat = o.material.clone(); o.material.color.set(white ? 0xd8d5ce : 0x1b1b1d); o.material.roughness = white ? .55 : .5; o.material.userData.heatBase = o.material.color.getHex(); o.material.userData.heatLit = true; });
+      // Seats: pele; SeatsInsert (só nos modelos nossos): tecido perfurado do meio, mate e um pouco mais escuro, com os furinhos desenhados
+      for (const [name, col, rough] of [['Seats', white ? 0xd8d5ce : 0x1b1b1d, white ? .55 : .5], ['SeatsInsert', white ? 0xc4c1b9 : 0x121214, .86]]) (G.mats[name] || []).forEach(o => {
+        if (!o.userData.seatMat) { o.material = o.userData.seatMat = o.material.clone(); if (name === 'SeatsInsert') perforate(o.material); }
+        o.material.color.set(col); o.material.roughness = rough; o.material.userData.heatBase = o.material.color.getHex(); o.material.userData.heatLit = true;
+      });
       return;
     }
     const black = this.state.interior === 'black', box = G.box;
@@ -618,7 +660,9 @@ export class CarScene {
     if (!this.paintMat) return; const p = this.state.paint;
     this.paintMat.color.set(p.hex); this.paintMat.metalness = p.m; this.paintMat.roughness = p.r;
     // pintura brilhante: verniz espesso e reflexos nítidos das faixas de luz do estúdio
-    this.paintMat.envMapIntensity = p.light ? 1 : 1.25; this.paintMat.clearcoat = 1; this.paintMat.clearcoatRoughness = .04; this.paintMat.needsUpdate = true;
+    this.paintMat.envMapIntensity = p.light ? 1 : 1.25;
+    if (p.steel && !this._envSteel) { const pm = new THREE.PMREMGenerator(this.renderer); this._envSteel = pm.fromScene(steelEnv(), .02).texture; pm.dispose(); }
+    this.paintMat.envMap = p.steel ? this._envSteel : null; if (p.steel) this.paintMat.envMapIntensity = this.state.dark ? .8 : 1; this.paintMat.clearcoat = p.coat ?? 1; this.paintMat.clearcoatRoughness = .04; this.paintMat.needsUpdate = true;
     this.G.reflNeed = 3;
   }
   setTheme(dark) { if (this.state.dark === dark && this._themed) return; this._themed = !!this.G.ground && !!this.G.box; this.state.dark = dark; this._applyTheme(); }

@@ -137,6 +137,15 @@ export const MODELS = {
     scene: { trimName: null, regions: { door: [.21, .46, .71], frunkX: .72, trunkX: .17, doorMin: 100, hoodY: .5, doorTop: [.2, .46, .85] }, steer: { mat: 'Wheel', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .41, seatMin: .28, seatWhole: true, anchors: { port: [.095, .57, .105], trunk: [.035, .765, .5] }, wcPortMat: 'GlassTail', headGlow: [.925, .495, .18] },
     credit: { title: 'TESLA MODEL X (Part 1)', author: 'Number1FanGuy98', url: 'https://sketchfab.com/3d-models/tesla-model-x-part-1-b69c8d8f607e4822b93eaf277bd36588', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },
   },
+  cybertruck: {
+    name: 'Cybertruck', file: 'garage-for-tesla-cybertruck.glb', paint: 'Paint', length: 5.645,
+    colors: ['stainless_steel'],   // de fábrica só há aço inoxidável (o preto e o branco são películas)
+    // modelo nosso, desenhado de raiz (models/tools/cybertruck.py): as peças da chapa já trazem a zona no nome (Paint_frunk, Paint_frontL…)
+    // porta de carga: na moldura da cava de trás, do lado do condutor (peça PortDoor)
+    scene: { trimName: null, regions: { door: [.367, .539, .732], frunkX: .8, trunkX: .1 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .48,
+      anchors: { lock: [.578, 1, .5], frunk: [.93, .62, .5], trunk: [.06, .725, .5], port: [.164, .552, .06] }, wcPortMat: 'PortDoor', headGlow: [.965, .565, .15] },
+    credit: { title: 'Cybertruck', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'MIT', licenseUrl: 'https://github.com/diogopires21-alt/garage-for-tesla/blob/main/LICENSE' },
+  },
 };
 export const DEFAULT_MODEL = 'model3_highland';
 
@@ -160,6 +169,7 @@ export const COLORS = {
   coastal_blue:  { hex: '#2f5f9a', m: .55, r: .22, vivid: true },
   deep_blue:     { hex: '#1f3b6c', m: .55, r: .22, vivid: true },
   marine_blue:   { hex: '#2b507c', m: .50, r: .22, vivid: true },
+  stainless_steel: { hex: '#adaeae', m: 1, r: .27, coat: 0, steel: true, light: true },   // aço escovado, sem verniz
 };
 
 // Integração de cada dispositivo (pela plataforma das entidades dele)
