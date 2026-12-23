@@ -425,102 +425,96 @@ def loft(rings, group, material, bevel=.0, ang=30, seg=2, ss=0, mati=None):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); finish(bm, group, material, bevel, ang, seg, merge=False, ss=ss)
 def ngon(cx, cy, r, n=8, a0=math.pi / 8): return [(cx + r * math.cos(a0 + 2 * math.pi * k / n), cy + r * math.sin(a0 + 2 * math.pi * k / n)) for k in range(n)]
 
-# ---- bancos
-# Pelas fotos do carro de série enviadas pelo Diogo (22/12/2026, "são praticamente iguais aos dos outros modelos… parece que são
-# afundados"): bancos cheios, com a frente quase plana. Abas largas e pouco salientes, separadas do painel do meio por um friso; o painel
-# do meio fica só 1 cm abaixo das abas e é ligeiramente abaulado; ombros com o topo quase direito e o encosto de cabeça em bloco por cima,
-# mais estreito e um pouco saliente. Malhas de controlo alisadas por subdivisão (os pontos muito juntos fazem os frisos e as costuras).
-def groove_rows(rows, at, key, vat=()):
-    """junta três secções à volta de cada costura (a do meio afunda); key(row) devolve a posição da secção.
-    vat: costuras em V (posição, quanto desce ao meio)"""
-    out = [(r, 0, 0) for r in rows]
-    for g, drop in [(g, 0) for g in at] + list(vat):
-        i = max(k for k in range(len(rows) - 1) if key(rows[k]) <= g); a, b = rows[i], rows[i + 1]
-        n = min(len(a), len(b)); mix = lambda t: tuple(lerp(p, q, t) for p, q in zip(a[:n], b[:n])); ka, kb = key(a), key(b)
-        for dg, sink in ((-.008, 0), (0, 1), (.008, 0)): out.append((mix((g + dg - ka) / (kb - ka)), sink, drop))
-    return sorted(out, key=lambda rs: key(rs[0]))
-def panel(hw, top, rec, bw, side, slope=0.):
-    """meia secção da frente (de fora para o meio): aba de largura bw (slope: quanto desce para dentro, como as asas dos bancos Tesla),
-    friso, painel do meio rec abaixo da aba e abaulado"""
-    bw = min(bw, hw * .55); i = top - slope
-    return [(hw + .002, side), (hw - .006, top - .004), (hw - .02, top), (hw - bw + .010, i - .002), (hw - bw + .0025, i - .009),   # aba e friso
-            (hw - bw - .0025, i - rec - .004), (hw - bw - .012, i - rec), ((hw - bw) * .5, i - rec + .004)]
-def cushion(x, y, w, z0, rows, group='Seats', grooves=()):
-    """assento: secções de trás para a frente (dx, topo das abas, painel abaixo das abas, escala da largura, fundo, largura das abas)"""
-    hw0 = w / 2 - .005; rings = []; meta = []
-    for (dx, bt, rec, k, b, bw), sink, _ in groove_rows([r if len(r) > 5 else (*r, .085) for r in rows], grooves, lambda r: r[0]):
-        hw = hw0 * k; P = panel(hw, bt, rec + .007 * sink, bw, bt - .035)
-        R = [(hw, b)] + P
-        sec = R + [(0, bt - rec - .007 * sink + .006)] + [(-yy, zz) for yy, zz in R[::-1]] + [(0, b - .004)]
-        rings.append([Vector((x + dx, y + yy, z0 + zz)) for yy, zz in sec]); meta.append((dx, sink))
-    # zonas (fotos do carro de série): pele nas abas e no rebordo da frente, tecido perfurado no meio até à costura, frisos brancos a
-    # separar as abas do meio. Colunas da secção: friso 5 e 12, meio 6 a 11
-    g0 = grooves[0] if grooves else rows[-3][0]; last = len(rings) - 2
-    def mati(j, i):
-        if j >= last: return 0
-        mid = 6 <= i <= 11; inside = meta[j + 1][0] <= g0 - .008 + 1e-6
-        if i in (5, 12): return 2
-        return 1 if mid and inside else 0
-    loft(rings, group, ['Seats', 'SeatsInsert', 'Piping'], ss=2, mati=mati)
-def backrest(x0, z0, x1, z1, y, rows, group='Seats', grooves=(), vseams=()):
-    """encosto: secções de baixo para cima ao longo da linha (x0, z0) → (x1, z1); cada uma (fração, meia largura, frente das abas,
-    espessura, painel abaixo das abas, largura das abas). A espessura conta da linha para trás."""
-    u = Vector((x1 - x0, 0, z1 - z0)); H = u.length; u.normalize(); f = Vector((u.z, 0, -u.x))
-    if f.x < 0: f = -f
-    rings = []; meta = []
-    for row, sink, drop in groove_rows([(*r, *(.01, .085)[len(r) - 4:]) for r in rows], grooves, lambda r: r[0], vseams):
-        t, hw, fr, d, rec, bw = row; P = panel(hw, fr, rec + .006 * sink, bw, fr - .03, .026 if bw >= .06 else 0)
-        R = [(hw * .5, -d - .006), (hw - .015, -d), (hw + .002, -d * .45)] + P
-        sec = R + [(0, fr - (.026 if bw >= .06 else 0) - rec - .006 * sink + .005)] + [(-yy, ff) for yy, ff in R[::-1]] + [(0, -d - .008)]
-        inner = hw - min(bw, hw * .55) - .003
-        def at(yy, ff):   # costura em V: desce para o meio, só no painel do meio
-            k = t - (drop * (1 - abs(yy) / inner) if drop and ff > fr - .03 and abs(yy) < inner else 0)
-            return Vector((x0, 0, z0)) + u * (k * H) + f * ff + Vector((0, y + yy, 0))
-        rings.append([at(yy, ff) for yy, ff in sec]); meta.append((t, bw))
-    # zonas: tecido perfurado no painel de baixo (até à costura em V, ou até aos ombros), pele no resto; frisos entre as abas e o meio
-    # (colunas da secção: friso 7 e 14, meio 8 a 13), só onde há abas
-    top = (vseams[0][0] - .008 + 1e-6) if vseams else min(m[0] for m in meta if m[1] < .06) - .02
-    def mati(j, i):
-        a, b = meta[j], meta[j + 1]
-        if i in (7, 14) and a[1] >= .05 and b[1] >= .05: return 2
-        return 1 if 8 <= i <= 13 and b[0] <= top else 0
-    loft(rings, group, ['Seats', 'SeatsInsert', 'Piping'], ss=2, mati=mati)
-def front_seat(x, y, w=.53):
-    """banco da frente: assento cheio com rebordo à frente, encosto alto com ombros direitos e encosto de cabeça em bloco, base em caixa"""
+# ---- bancos (23/12/2026)
+# Formas pelas fotos do carro de série enviadas pelo Diogo; volumes (quanto avançam as abas, quanto estreita o encosto, quanto sobe o
+# assento, espessuras) acertados por medidas tiradas às fatias de bancos de Tesla (Model 3), só como referência: nenhuma peça foi copiada.
+# Cada almofada é uma secção (meia, espelhada) que muda ao longo de uma linha: costas, lado, friso claro na crista, banda de pele,
+# costura, face de dentro da aba, costura, painel do meio em tecido. Malha de controlo alisada por subdivisão.
+def curve(tab, t):
+    """valores da tabela (posição, v1, v2, …) em t, por curvas suaves que não passam dos valores dados"""
+    n = len(tab); i = max(0, min(n - 2, sum(1 for r in tab if r[0] <= t) - 1)); a, b = tab[i], tab[i + 1]; h = b[0] - a[0]; s = min(1, max(0, (t - a[0]) / h)); out = []
+    def sl(k, c):
+        d = lambda j: (tab[j + 1][c] - tab[j][c]) / (tab[j + 1][0] - tab[j][0])
+        if k == 0: return d(0)
+        if k == n - 1: return d(n - 2)
+        p, q = d(k - 1), d(k); return 0 if p * q <= 0 else 2 * p * q / (p + q)
+    for c in range(1, len(a)):
+        m0, m1 = sl(i, c) * h, sl(i + 1, c) * h
+        out.append((2 * s ** 3 - 3 * s * s + 1) * a[c] + (s ** 3 - 2 * s * s + s) * m0 + (3 * s * s - 2 * s ** 3) * b[c] + (s ** 3 - s * s) * m1)
+    return out
+def pad_section(hw, o, fr, bw, wp, rec, d, sink=0.):
+    """hw: meia largura; o: do lado até ao friso; fr: altura da crista; bw: banda de pele junto ao friso; wp: meia largura do tecido;
+    rec: tecido abaixo da crista; d: espessura para trás"""
+    hp = hw - o; e = hp - bw; wp = min(wp, e - .016); fs = fr - .003 - rec * .10; fp = fr - rec
+    R = [(hw * .55, -d - .004), (hw - .04, -d), (hw - .010, -d + .014), (hw, lerp(-d, fr, .45)), (hp + o * .55 + .003, fr - .026 - o * .2), (hp + .0055, fr - .006),
+         (hp + .0019, fr), (hp - .0019, fr + .0006), (hp - bw * .5, fr), (e + .006, fs), (e, fs - .0045), (e - .006, fs - .002),
+         ((e + wp) / 2, lerp(fs, fp, .5) + .003), (wp + .007, fp + .003), (wp, fp - .004), (wp - .007, fp - sink), (wp * .5, fp + .004 - sink)]
+    return [(0, -d - .006)] + R + [(0, fp + .005 - sink)] + [(-y, f) for y, f in R[::-1]]
+def pad(tab, frame, y, seams=(), n=14, piping=True, cap=(.012, .010), ss=1):
+    """almofada: tab = (t, hw, o, fr, bw, wp, rec, d); frame(t) → (ponto da linha, direção da linha, direção da frente); seams: costuras
+    de lado a lado no tecido (t)"""
+    L = (frame(1)[0] - frame(0)[0]).length; g = .006 / L
+    ts = [(k / n, 0) for k in range(n + 1) if all(abs(k / n - s) > 2.2 * g for s in seams)] + [(s + q * g, z) for s in seams for q, z in ((-1, 0), (0, .005), (1, 0))]
+    rings = []
+    def ring(t, sink=0., k=1., push=0.):
+        P, u, f = frame(t); S = pad_section(*curve(tab, t), sink); mf = (max(q[1] for q in S) + min(q[1] for q in S)) / 2; hw = S[4][0]
+        return [P + u * push + Vector((0, y + yy * (1 - (1 - k) * .10 / hw), 0)) + f * (mf + (ff - mf) * k) for yy, ff in S]
+    a, b = cap
+    rings += [ring(0, 0, .45, -a), ring(0, 0, .82, -a * .75)] + [ring(t, z) for t, z in sorted(ts)] + [ring(1, 0, .82, b * .75), ring(1, 0, .45, b)]
+    mati = lambda j, i: 2 if piping and i in (7, 28) and 1 <= j < len(rings) - 2 else 1 if 15 <= i <= 20 else 0
+    loft(rings, 'Seats', ['Seats', 'SeatsInsert', 'Piping'], ss=ss, mati=mati)
+def spine(pts):
+    """linha do encosto por pontos (t, x, z)"""
+    def fr(t):
+        p, q0, q1 = curve(pts, t), curve(pts, max(0, t - .02)), curve(pts, min(1, t + .02)); u = Vector((q1[0] - q0[0], 0, q1[1] - q0[1])).normalized()
+        return Vector((p[0], 0, p[1])), u, Vector((u.z, 0, -u.x))
+    return fr
+def flat(x0, x1, z): return lambda t: (Vector((lerp(x0, x1, t), 0, z)), Vector((1, 0, 0)), Vector((0, 0, 1)))
+def head_rest(P, tilt, y, H, wt, wm, wc, wb, dp=.085, out=.052):
+    """encosto de cabeça facetado (fotos): largo em baixo (wm), estreito em cima (wt); a frente dobra numa linha a um terço da altura (wc) e
+    recolhe por baixo (wb); facetas dos lados. P: meio da base; dp: espessura; out: quanto sai a dobra"""
+    c, s = math.cos(tilt), math.sin(tilt)
+    def p(yy, f, h): return (P[0] + f * c - h * s, y + yy, P[1] + h * c + f * s)
+    half = [(wt, .006, H), (wc, out, H * .34), (wb, .020, 0), (wm, -.012, H * .27), (wm * .80, -.012, -.005), (wt * .94, -dp + .012, H - .008), (wm * .95, -dp, H * .27), (wm * .76, -dp + .01, -.005)]
+    V = [p(a, f, h) for a, f, h in half] + [p(-a, f, h) for a, f, h in half]
+    F = [(0, 8, 9, 1), (1, 9, 10, 2), (0, 5, 13, 8), (5, 6, 14, 13), (6, 7, 15, 14), (2, 10, 12, 15, 7, 4)]
+    for k in (0, 8): F += [(k, k + 1, k + 3), (k + 1, k + 2, k + 4, k + 3), (k, k + 3, k + 6, k + 5), (k + 3, k + 4, k + 7, k + 6)]
+    solid(V, F, 'Seats', 'Seats', .010, seg=3, ang=5)
+def front_seat(x, y):
     z0 = .70
-    cushion(x, y, w, z0, [(-.02, .158, .012, 1, .0), (.10, .165, .012, 1, .0), (.30, .168, .012, 1, .0), (.42, .168, .010, .99, .0),
-                          (.48, .158, .008, .98, .015), (.515, .135, .004, .96, .04), (.535, .095, .0, .93, .07)], grooves=(.40,))
-    # encosto (da anca ao cimo): abas largas, painel dos ombros com a costura em V, topo dos ombros quase direito, encosto de cabeça
-    backrest(x - .06, z0 + .10, x - .27, z0 + .93, y, [
-        (0, .252, .05, .10), (.12, .262, .058, .11), (.40, .268, .055, .105), (.60, .266, .048, .10), (.66, .262, .044, .098),
-        (.71, .236, .038, .094, .008, .07), (.745, .19, .034, .09, .006, .05), (.772, .142, .034, .085, .002, .03),         # ombros a descer em diagonal
-        (.79, .115, .048, .082, .002, .03), (.87, .148, .052, .08, .002, .03), (.95, .154, .052, .08, .002, .03),          # encosto de cabeça em escudo
-        (.975, .15, .05, .078, .002, .03), (.992, .14, .042, .068, .002, .03), (1.0, .12, .028, .05, .0, .025)],
-        vseams=((.60, .07),))
-    box(x + .0, x + .44, y - .19, y + .19, FL, z0 + .025, 'interior', 'interior', .015)                             # base
+    pad([  # t   hw    o     crista bw    tecido rec   fundo
+        (0,   .250, .012, .150, .036, .185, .022, -.02), (.25, .266, .012, .176, .038, .186, .036, -.01), (.55, .268, .012, .186, .038, .200, .030, -.01),
+        (.78, .264, .012, .176, .036, .212, .012, -.01), (.90, .258, .012, .158, .034, .206, .004, -.02), (.965, .252, .012, .132, .032, .202, .001, -.035), (1, .246, .012, .100, .030, .198, 0, -.05)],
+        flat(x - .03, x + .53, z0), y, seams=(.42,), n=15)
+    pad([
+        (0,   .236, .014, .058, .040, .160, .034, .095), (.12, .258, .015, .078, .042, .158, .050, .11), (.32, .272, .016, .080, .043, .147, .053, .108),
+        (.55, .247, .015, .066, .042, .128, .040, .098), (.70, .220, .014, .055, .040, .117, .029, .090), (.80, .196, .013, .047, .036, .140, .012, .084),
+        (.90, .163, .012, .039, .030, .116, .005, .078), (.96, .140, .011, .031, .026, .096, .002, .070), (1, .120, .010, .018, .024, .078, 0, .056)],
+        spine([(0, x - .06, z0 + .10), (.40, x - .13, z0 + .35), (.75, x - .19, z0 + .565), (1, x - .222, z0 + .715)]), y, seams=(.70,), n=17)
+    head_rest((x - .212, z0 + .665), math.radians(6), y, .262, .082, .136, .070, .088, .092)
+    box(x + .0, x + .44, y - .19, y + .19, FL, z0 + .06, 'interior', 'interior', .015)                             # base
     so = 1 if y > 0 else -1                                                                                       # tampa do lado de fora, com os comandos
-    prism([(x - .03, z0 + .03), (x + .50, z0 + .03), (x + .45, z0 - .075), (x + .01, z0 - .085)], y + so * (w / 2 - .035), y + so * (w / 2 - .005), 'interior', 'interior', .008)
-    for cx, cz, r in ((x + .30, z0 - .022, .022), (x + .385, z0 - .02, .013), (x + .425, z0 - .02, .013)):
-        prism(ngon(cx, cz, r), y + so * (w / 2 - .006), y + so * (w / 2 + .004), 'Gloss', 'Gloss', .002)
+    prism([(x - .03, z0 + .05), (x + .50, z0 + .07), (x + .45, z0 - .065), (x + .01, z0 - .085)], y + so * .230, y + so * .260, 'interior', 'interior', .008)
+    for cx, cz, r in ((x + .30, z0 - .012, .022), (x + .385, z0 - .01, .013), (x + .425, z0 - .01, .013)):
+        prism(ngon(cx, cz, r), y + so * .259, y + so * .269, 'Gloss', 'Gloss', .002)
     for k in (-.15, .15): box(x - .12, x + .62, y + k - .012, y + k + .012, FL, FL + .022, 'Gloss', 'Gloss')        # calhas
 for y in (.42, -.42): front_seat(-.04, y)
 
-# banco corrido de trás (fotos): três lugares com o encosto de cabeça em escudo preso ao encosto (sem hastes); o do meio é mais
-# estreito e tem o apoio de braço fechado (recolhido no encosto), por isso o encosto é inteiro e liso
+# banco corrido de trás: três lugares; o do meio é mais estreito, sem friso claro, com o apoio de braço recolhido (encosto liso) e o
+# encosto de cabeça mais baixo (foto 6: 11 cm abaixo dos outros)
 RX, RZ = -.84, .70                                                                          # frente do assento em RX + .45
-def rear_back(y, hw, hr, grooves=(.30,)):
-    """encosto de trás quase direito; hr: meia largura do encosto de cabeça (escudo: estreito em baixo, largo em cima)"""
-    rows = [(.0, hw, .03, .08, .008, .06), (.45, hw, .034, .078, .008, .06), (.69, hw - .004, .03, .075, .008, .06), (.718, hw - .014, .024, .07, .004, .05),
-            (.728, hr * .74, .018, .058, .002, .03), (.75, hr * .76, .036, .064, .002, .03), (.86, hr, .04, .065, .002, .03), (.965, hr, .038, .062, .002, .03), (.988, hr * .98, .034, .058, .002, .03), (1.0, hr * .9, .02, .04, 0, .02)]   # topo direito e escudo por cima
-    backrest(RX + .0, RZ + .12, RX - .075, RZ + .86, y, rows, grooves=grooves)
-for y, w in ((.46, .50), (-.46, .50)):
-    cushion(RX, y, w, RZ, [(-.02, .148, .01, 1, .02, .07), (.10, .152, .01, 1, .02, .07), (.36, .154, .01, 1, .02, .07), (.41, .146, .006, .98, .03, .07),
-                           (.435, .125, .003, .96, .05, .07), (.45, .09, 0, .93, .08, .07)], grooves=(.33,))
-    rear_back(y, .245, .15)
-cushion(RX, 0, .40, RZ, [(-.02, .145, .008, 1, .02, .05), (.10, .149, .008, 1, .02, .05), (.36, .151, .008, 1, .02, .05), (.41, .143, .005, .98, .03, .05),
-                         (.435, .122, .003, .96, .05, .05), (.45, .09, 0, .93, .08, .05)], grooves=(.33,))
-rear_back(0, .195, .125, grooves=())
-box(RX - .09, RX + .43, -.80, .80, FL, RZ + .03, 'interior', 'interior', .02)
+rear_line = spine([(0, RX + .0, RZ + .10), (.5, RX - .035, RZ + .39), (1, RX - .062, RZ + .665)])
+for y in (.46, -.46):
+    pad([(0, .250, .014, .138, .03, .180, .014, -.02), (.30, .257, .014, .164, .03, .180, .030, -.01), (.60, .257, .014, .172, .03, .192, .026, -.01), (.80, .254, .014, .160, .03, .200, .008, -.01),
+         (.91, .250, .014, .143, .03, .200, .003, -.03), (.97, .246, .014, .118, .03, .196, 0, -.045), (1, .240, .014, .090, .03, .190, 0, -.06)], flat(RX - .02, RX + .455, RZ), y, seams=(.42,), n=14)
+    pad([(0, .240, .036, .050, .012, .166, .026, .06), (.14, .258, .040, .064, .012, .172, .038, .07), (.50, .262, .040, .060, .012, .176, .034, .075), (.72, .260, .038, .050, .012, .184, .022, .072),
+         (.88, .254, .032, .041, .012, .194, .011, .066), (.96, .244, .028, .031, .012, .190, .003, .058), (1, .226, .024, .016, .012, .176, 0, .044)], rear_line, y, seams=(.50,), n=14)
+    head_rest((RX - .040, RZ + .615), math.radians(2), y, .245, .100, .165, .080, .110, .078, .05)
+pad([(0, .190, .012, .134, .02, .128, .010, -.02), (.30, .193, .012, .158, .02, .126, .024, -.01), (.60, .193, .012, .166, .02, .136, .020, -.01), (.80, .192, .012, .158, .02, .145, .006, -.01),
+     (.91, .190, .012, .142, .02, .145, .002, -.03), (.97, .188, .012, .117, .02, .142, 0, -.045), (1, .184, .012, .090, .02, .138, 0, -.06)], flat(RX - .02, RX + .45, RZ), 0, seams=(.42,), n=14, piping=False)
+pad([(0, .180, .006, .030, .008, .150, .003, .06), (.5, .186, .006, .032, .008, .156, .003, .07), (.9, .186, .006, .028, .008, .156, .003, .065), (1, .176, .006, .022, .008, .146, .002, .055)], rear_line, 0, n=10, piping=False)
+head_rest((RX - .040, RZ + .585), math.radians(2), 0, .162, .105, .172, .088, .115, .074, .046)
+box(RX - .09, RX + .43, -.80, .80, FL, RZ + .06, 'interior', 'interior', .02)
 
 # ---- tablier (cimo escuro, faixa clara de lado a lado, parte de baixo escura) e ecrã à frente dele
 sheet([[Vector((x, y, z)) for y in (-.86, 0, .86)] for x, z in ((.98, 1.175), (1.06, 1.195), (1.88, 1.218))], 'interior', 'interior', (0, 0, 1), 0, 0)

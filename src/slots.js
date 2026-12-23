@@ -142,7 +142,7 @@ export const MODELS = {
     colors: ['stainless_steel'],   // de fábrica só há aço inoxidável (o preto e o branco são películas)
     // modelo nosso, desenhado de raiz (models/tools/cybertruck.py): as peças da chapa já trazem a zona no nome (Paint_frunk, Paint_frontL…)
     // porta de carga: na moldura da cava de trás, do lado do condutor (peça PortDoor)
-    scene: { trimName: null, regions: { door: [.367, .539, .732], frunkX: .8, trunkX: .1 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .48,
+    scene: { trimName: null, regions: { door: [.367, .539, .732], frunkX: .8, trunkX: .1 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .45,   // o encosto de cabeça da frente é uma peça à parte (centro a .477); o assento de trás tem o centro a .42
       anchors: { lock: [.578, 1, .5], frunk: [.93, .62, .5], trunk: [.06, .725, .5], port: [.164, .552, .06] }, wcPortMat: 'PortDoor', headGlow: [.965, .565, .15] },
     credit: { title: 'Cybertruck', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'MIT', licenseUrl: 'https://github.com/diogopires21-alt/garage-for-tesla/blob/main/LICENSE' },
   },
