@@ -4,9 +4,6 @@ The MIT licence in [`LICENSE`](../LICENSE) covers the code of this project. The 
 
 ## 3D car models (`dist/*.glb`)
 
-- `dist/garage-for-tesla-model3-highland.glb`: "2024 Tesla Model 3" by RBLXSupercars
-  (https://sketchfab.com/3d-models/2024-tesla-model-3-fd22be415215453693d67e33aa7812d0),
-  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 - `dist/garage-for-tesla-model3-classic.glb`: "Tesla M3 model" by wintrez
   (https://sketchfab.com/3d-models/tesla-m3-model-3a602469d7874d1397efa67182198705),
   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Also modified: number plate

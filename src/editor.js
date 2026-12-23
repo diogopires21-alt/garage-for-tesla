@@ -8,6 +8,7 @@ class GarageForTeslaCardEditor extends HTMLElement {
   setConfig(config) { this._config = Object.assign({}, config); this._render(); }
   set hass(h) { this._hass = h; this._render(); }
 
+  _model() { return MODELS[this._config.car_model] || MODELS.model3_highland; }
   _has(found, k) { return !!(found[k] || this._config.entities?.[k]); }
   // os três grupos de botões tal como o cartão os vai mostrar: cada comando num só sítio (carro > atalhos > menu)
   _lists(c, found, access) {
@@ -40,6 +41,8 @@ class GarageForTeslaCardEditor extends HTMLElement {
         { name: 'interior', selector: { select: { mode: 'dropdown', options: [{ value: 'white', label: t(h, 'int_white') }, { value: 'black', label: t(h, 'int_black') }] } } },
         { name: 'theme', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: t(h, 'ed_auto') }, { value: 'light', label: t(h, 'ed_light') }, { value: 'dark', label: t(h, 'ed_dark') }] } } },
       ] },
+      ...(this._model().wheels ? [{ name: 'wheels', selector: { select: { mode: 'dropdown', options: Object.entries(this._model().wheels).map(([k, label]) => ({ value: k, label: label.replace('{bare}', t(h, 'wheels_bare')) })) } } }] : []),
+      ...(this._model().ambient ? [{ name: 'ambient_light', selector: { boolean: {} } }] : []),
       { name: 'drive_side', selector: { select: { mode: 'dropdown', options: ['lhd', 'rhd'].map(k => ({ value: k, label: t(h, 'ds_' + k) })) } } },
       { name: 'charger', selector: { select: { mode: 'dropdown', options: ['plugged', 'always', 'off'].map(k => ({ value: k, label: t(h, 'wc_' + k) })) } } },
       { name: 'mobile_mode', selector: { select: { mode: 'dropdown', options: ['same', 'own'].map(k => ({ value: k, label: t(h, 'mob_' + k) })) } } },
@@ -60,6 +63,7 @@ class GarageForTeslaCardEditor extends HTMLElement {
     }
     if (s.name === 'teslamate_device_id') return t(h, 'ed_teslamate_help');
     if (s.name === 'charger') return t(h, 'ed_charger_help');
+    if (s.name === 'ambient_light') return t(h, 'ed_ambient_light_help');
     if (s.name === 'drive_side') return t(h, 'ed_drive_side_help');
     if (s.name === 'mobile_mode') return c.mobile ? t(h, 'ed_mobile_mode_help') : '';
     if (s.name.endsWith('access_controls')) return this._actions ? t(h, 'ed_access_help') : '';
@@ -102,7 +106,7 @@ class GarageForTeslaCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const h = this._hass, dev = this._config.device_id || findTeslaVehicle(h), found = detectEntities(h, dev);
-    const data = Object.assign({ car_model: 'model3_highland', color: 'pearl_white', interior: 'white', theme: 'auto', drive_side: 'lhd', charger: 'plugged', presence: true, feedback: true }, this._config);
+    const data = Object.assign({ car_model: 'model3_highland', color: 'pearl_white', interior: 'white', theme: 'auto', drive_side: 'lhd', charger: 'plugged', presence: true, feedback: true, ...(this._model().wheels ? { wheels: Object.keys(this._model().wheels)[0] } : {}), ...(this._model().ambient ? { ambient_light: false } : {}) }, this._config);
     const access = ACCESS_KEYS.filter(k => this._has(found, k) || (k === 'charge_port' && (found.charging || data.entities?.charging)));   // só leitura (TeslaMate): a etiqueta da porta de carga vem do estado da carga
     this._presence = this._has(found, 'user_present') || !!(this._config.teslamate_device_id && detectEntities(h, this._config.teslamate_device_id).user_present);
     this._actions = Object.keys(SLOTS).some(k => SLOTS[k].kind === 'action' && this._has(found, k));

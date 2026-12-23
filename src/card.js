@@ -1,11 +1,12 @@
 import { CSS } from './styles.js';
-import { SLOTS, SECTIONS, DEFAULT_SHORTCUTS, MAX_SHORTCUTS, HIDDEN_BY_DEFAULT, TAG_KEYS, COLORS, MODELS, DEFAULT_MODEL, detectEntities, findTeslaVehicle, integrationName, findWallConnector, WC_ROWS } from './slots.js';
+import { SLOTS, SECTIONS, AMBIENT, DEFAULT_SHORTCUTS, MAX_SHORTCUTS, HIDDEN_BY_DEFAULT, TAG_KEYS, COLORS, MODELS, DEFAULT_MODEL, detectEntities, findTeslaVehicle, integrationName, findWallConnector, WC_ROWS } from './slots.js';
 import { t, lang, locale, SEAT_SWAP, driverFirst } from './i18n.js';
 import './editor.js';
 import { CarScene } from './scene.js';
 import { REPO, client, feedbackUrl } from './feedback.js';
 
-export const VERSION = '1.18.2';
+export const VERSION = '1.19.0';
+const DONATE = 'https://paypal.me/diogopires21';
 const modelInfo = key => MODELS[key] || MODELS[DEFAULT_MODEL];
 const modelUrl = m => new URL('./' + m.file, import.meta.url).href;
 const BAD = new Set(['unavailable', 'unknown', '', null, undefined]);
@@ -63,7 +64,7 @@ class GarageForTeslaCard extends HTMLElement {
     this._hass = h;
     if (!this._config) return;
     if (!this._built) this._build();
-    if (!this._ordReq) this._loadOrder();
+    if (!this._ordReq) { this._loadOrder(); this._loadAmb(); }
     this._render();
   }
   get hass() { return this._hass; }
@@ -226,7 +227,7 @@ class GarageForTeslaCard extends HTMLElement {
     r.classList.toggle('dark', dark); r.classList.toggle('light', !dark);
     r.style.setProperty('--center', bg.center); r.style.setProperty('--mid', bg.mid); r.style.setProperty('--edge', bg.edge);
     this.$.stage.classList.toggle('vivid', !!bg.vivid);
-    if (this._scene && !this._scene.failed) { this._scene.setTheme(dark); this._scene.setPaint(paint); this._scene.setInterior(c.interior === 'black' ? 'black' : 'white'); this._scene.setFloorVivid && this._scene.setFloorVivid(!dark && !!bg.vivid); }
+    if (this._scene && !this._scene.failed) { this._scene.setTheme(dark); this._scene.setPaint(paint); this._scene.setInterior(c.interior === 'black' ? 'black' : 'white'); this._scene.setWheels && this._scene.setWheels(c.wheels); this._scene.setAmbient && this._scene.setAmbient(this._ambColor()); this._scene.setFloorVivid && this._scene.setFloorVivid(!dark && !!bg.vivid); }
 
     if (!this._device || !Object.keys(this._map).length) {
       if (this._structKey !== 'empty') { this._structKey = 'empty'; this._menuTitle(false); this.$.menu.innerHTML = `<div class="empty">${esc(this._t('no_car'))}</div>`; this._feedback(this.$.menu); }
@@ -234,7 +235,7 @@ class GarageForTeslaCard extends HTMLElement {
       return;
     }
     // reconstrói menu/atalhos só quando muda a estrutura
-    const sk = JSON.stringify([this._device, this._map, this._opt('access_controls'), this._opt('menu'), this._opt('shortcuts'), c.entities]);
+    const sk = JSON.stringify([this._device, this._map, this._opt('access_controls'), this._opt('menu'), this._opt('shortcuts'), c.entities, this._ambOn()]);
     if (sk !== this._structKey) { this._structKey = sk; this._buildMenu(); this._buildShortcuts(); this._buildTags(); }
     this._renderHeader(); this._renderFoot();
     this._rows.forEach(r => r.update()); this._scs.forEach(s => s.update()); this._tagEls.forEach(x => x.update());
@@ -567,6 +568,7 @@ class GarageForTeslaCard extends HTMLElement {
     const menu = this._opt('menu'), sc = this._shortcutKeys();
     const base = Array.isArray(menu) ? menu.filter(k => SLOTS[k]?.kind === 'action' && this._ent(k)) : Object.keys(SLOTS).filter(k => SLOTS[k].kind === 'action' && this._ent(k) && !TAG_KEYS.includes(k) && !this._hiddenByDefault(k));
     const keys = driverFirst(base.filter(k => !this._onCar(k) && (k === 'climate' || !sc.includes(k))), this._rhd());
+    if (this._ambOn()) keys.push('ambient');
     return this._order ? this._sortBy(keys, this._order.keys) : keys;   // a ordem escolhida pelo utilizador manda
   }
   _sections() { return this._order ? this._sortBy(SECTIONS, this._order.sec) : SECTIONS; }
@@ -599,6 +601,48 @@ class GarageForTeslaCard extends HTMLElement {
     const sec = [...menu.querySelectorAll('.sec')].map(x => x.dataset.sec), keys = [...menu.querySelectorAll('.row')].map(x => x.dataset.k);
     this._saveOrder({ sec: [...sec, ...old.sec.filter(x => !sec.includes(x))], keys: [...keys, ...old.keys.filter(x => !keys.includes(x))] });
   }
+  // ---------- LEDs do interior (pedido do Diogo, 23/12/2026) ----------
+  // Só no desenho: nenhuma integração tem este comando. No editor escolhe-se se aparecem (ambient_light); a cor escolhe-se no menu e
+  // fica guardada no utilizador do HA, como a ordem do menu, por carro. { [carro]: { on, color } }
+  _ambOn() { return !!(this._config.ambient_light && modelInfo(this._config.car_model).ambient); }
+  _ambKey() { return 'gft-light-' + ((this._hass.user && this._hass.user.id) || ''); }
+  _ambState() { return { on: true, color: AMBIENT[7], ...((this._amb || {})[this._device || ''] || {}) }; }
+  _ambColor() { const a = this._ambState(); return this._ambOn() && a.on ? a.color : ''; }
+  _ambValid(o) { return o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([, v]) => v && /^#[0-9a-f]{6}$/i.test(v.color)).map(([k, v]) => [k, { on: v.on !== false, color: v.color }])) : {}; }
+  async _loadAmb() {
+    this._ambReq = true; const n = this._ambN = (this._ambN || 0) + 1;
+    try { this._amb = this._ambValid(JSON.parse(localStorage.getItem(this._ambKey()))); } catch (e) { /* sem armazenamento */ }
+    try {
+      const r = await this._hass.callWS({ type: 'frontend/get_user_data', key: 'garage_for_tesla_light' });
+      if (n !== this._ambN || !r || !r.value) return;   // entretanto mudou, ou ainda não há nada guardado
+      this._amb = this._ambValid(r.value); try { localStorage.setItem(this._ambKey(), JSON.stringify(this._amb)); } catch (e) { /* sem armazenamento */ }
+      this._render();
+    } catch (e) { /* fica a cópia do aparelho */ }
+  }
+  _setAmb(v) {
+    this._amb = { ...(this._amb || {}), [this._device || '']: { ...this._ambState(), ...v } }; this._ambN = (this._ambN || 0) + 1;
+    this._scene && this._scene.setAmbient && this._scene.setAmbient(this._ambColor()); this._rows.forEach(r => r.update());
+    clearTimeout(this._ambT); this._ambT = setTimeout(() => {   // a escolher uma cor livre isto chega dezenas de vezes por segundo
+      try { localStorage.setItem(this._ambKey(), JSON.stringify(this._amb)); } catch (e) { /* sem armazenamento */ }
+      try { Promise.resolve(this._hass.callWS({ type: 'frontend/set_user_data', key: 'garage_for_tesla_light', value: this._amb })).catch(() => { }); } catch (e) { /* fica a cópia do aparelho */ }
+    }, 400);
+  }
+  _ambRow(row) {
+    const top = row.querySelector('.top'), sw = document.createElement('button'), pal = document.createElement('div'); row.querySelector('small').style.display = 'none';
+    sw.className = 'sw'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', this._t('ambient')); top.appendChild(sw); sw.onclick = () => this._setAmb({ on: !this._ambState().on });
+    pal.className = 'pal'; row.appendChild(pal);
+    pal.innerHTML = AMBIENT.map(c => `<button data-c="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('') + `<label class="any" title="${esc(this._t('ambient_other'))}"><input type="color" aria-label="${esc(this._t('ambient_other'))}"></label>`;
+    const note = document.createElement('div'); note.className = 'note'; note.textContent = this._t('ambient_note'); row.appendChild(note);   // para ninguém pensar que muda a luz do carro a sério (Diogo, 23/12/2026)
+    pal.querySelectorAll('button').forEach(b => { b.onclick = () => this._setAmb({ on: true, color: b.dataset.c }); });
+    const any = pal.querySelector('input'); any.oninput = () => this._setAmb({ on: true, color: any.value });
+    return { update: () => {
+      const a = this._ambState(), own = !AMBIENT.includes(a.color); sw.classList.toggle('on', a.on); sw.setAttribute('aria-checked', a.on ? 'true' : 'false'); row.classList.toggle('on', a.on);
+      row.querySelector('.ic').style.cssText = a.on ? `background:${a.color};color:${this._ambDark(a.color) ? '#fff' : '#1b1b1d'}` : '';
+      pal.querySelectorAll('button').forEach(b => { b.classList.toggle('on', a.on && b.dataset.c === a.color); b.setAttribute('aria-pressed', a.on && b.dataset.c === a.color ? 'true' : 'false'); });
+      any.parentNode.classList.toggle('on', a.on && own); if (document.activeElement !== any) any.value = a.color;
+    } };
+  }
+  _ambDark(c) { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 < 150; }
   _editMenu(on) { this._editing = !!on; this._buildMenu(); this._rows.forEach(r => r.update()); this.$.menu.scrollTop = 0; }
   _menuEditor(menu, keys) {
     menu.querySelector('.ok').onclick = e => { this._editMenu(false); if (e.detail === 0) menu.querySelector('.ed').focus(); };
@@ -711,7 +755,8 @@ class GarageForTeslaCard extends HTMLElement {
     const h = this._hass, el = document.createElement('div'); el.className = 'fb';
     const plats = [...new Set(Object.keys(SLOTS).map(k => this._ent(k)).map(id => id && h.entities && h.entities[id] && h.entities[id].platform).filter(Boolean))];
     const d = { version: VERSION, model: modelInfo(this._config.car_model).name, integration: plats.join(', '), ha: h.config && h.config.version, client: client() };
-    el.innerHTML = [['idea', 'mdi:lightbulb-outline'], ['bug', 'mdi:bug-outline']].map(([k, i]) => `<a data-fb="${k}" href="${esc(feedbackUrl(k, d))}" target="_blank" rel="noopener"><ha-icon icon="${i}"></ha-icon>${esc(this._t('fb_' + k))}</a>`).join('');
+    el.innerHTML = [['idea', 'mdi:lightbulb-outline'], ['bug', 'mdi:bug-outline']].map(([k, i]) => `<a data-fb="${k}" href="${esc(feedbackUrl(k, d))}" target="_blank" rel="noopener"><ha-icon icon="${i}"></ha-icon>${esc(this._t('fb_' + k))}</a>`).join('')
+      + `<a data-fb="donate" href="${DONATE}" target="_blank" rel="noopener noreferrer" title="${esc(this._t('fb_donate_help'))}"><ha-icon icon="mdi:heart-outline"></ha-icon>${esc(this._t('fb_donate'))}</a>`;   // donativo voluntário, para o PayPal do Diogo (pedido dele, 23/12/2026)
     menu.appendChild(el);
   }
 
@@ -725,6 +770,7 @@ class GarageForTeslaCard extends HTMLElement {
     const tempOnly = this._tempOnly(k);
     row.innerHTML = this._rowHead(k);
     grp.appendChild(row);
+    if (k === 'ambient') return this._ambRow(row);
     const top = row.querySelector('.top'), small = row.querySelector('small');
     const id = () => this._ent(k);
     let update = () => { };

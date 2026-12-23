@@ -180,9 +180,10 @@ export class CarScene {
     car.position.set(-ctr.x, -box.min.y, -ctr.z); car.updateMatrixWorld(true);
     box = new THREE.Box3().setFromObject(car);
     G.box = box; G.car = car;
-    const mats = {};
+    const mats = {}, shared = new Set();
     car.traverse(o => {
       if (!o.isMesh) return;
+      if (shared.has(o.geometry)) o.geometry = o.geometry.clone(); shared.add(o.geometry);   // rodas repetidas: cada uma com a sua cópia (as zonas são marcadas por roda)
       o.castShadow = true; o.receiveShadow = true;
       const n = o.material.name;
       if (n === (this.opts.paintName || 'Paint')) {
@@ -193,9 +194,21 @@ export class CarScene {
     });
     G.mats = mats;
     const lightMat = (name, col) => (mats[name] || []).forEach(o => {
-      o.material = o.material.clone(); o.material.emissive = new THREE.Color(col); o.material.emissiveIntensity = 0;
+      o.material = o.material.clone(); o.material.emissive = new THREE.Color(col); o.material.emissiveIntensity = 0; o.material.userData.noSentry = !!o.userData.noSentry;
       (G.lightMats ||= {})[name] = (G.lightMats[name] || []).concat(o.material);
     });
+    // separa parte dos faróis (os triângulos escolhidos por out) numa peça à parte
+    const headSplit = (out, each) => { for (const o of [...(mats['HeadLight'] || [])]) {
+      const g = o.geometry, ix = g.index, p = g.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3(), A = [], B = []; if (!ix) continue;
+      for (let i = 0; i < ix.count; i += 3) { c.set(0, 0, 0); for (let j = 0; j < 3; j++) c.add(v.fromBufferAttribute(p, ix.getX(i + j)).applyMatrix4(o.matrixWorld)); (out(c.divideScalar(3)) ? B : A).push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); }
+      if (!B.length) continue;
+      const g2 = g.clone(); g2.setIndex(B); const m = new THREE.Mesh(g2, o.material); m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.castShadow = true; m.receiveShadow = true; o.parent.add(m); m.updateMatrixWorld(true);
+      const g1 = g.clone(); g1.setIndex(A); o.geometry = g1; each(m);
+    } };
+    // opts.headSkip: no Model Y 2020–2024 o símbolo do capô é do mesmo material dos faróis; não acende com eles
+    if (this.opts.headSkip) headSplit(c => Math.abs(c.z) < this.opts.headSkip, m => (mats['HeadLightSkip'] ||= []).push(m));
+    // opts.sentryAbove (Cybertruck): na Sentinela só pulsa a barra de cima; os faróis de baixo dessa altura (fração do carro) ficam apagados (Diogo, 23/12/2026)
+    if (this.opts.sentryAbove) headSplit(c => (c.y - box.min.y) / (box.max.y - box.min.y) < this.opts.sentryAbove, m => { m.userData.noSentry = true; mats['HeadLight'].push(m); });
     lightMat('HeadLight', 0xfff4dc); lightMat('TailLight', 0xff2020); lightMat('RearLightBar', 0xff2a1a);
     this._handles(box, mats);
     if (this.opts.rhd) this._rightHand(box);
@@ -203,6 +216,7 @@ export class CarScene {
     this._heatParts(box, mats);
     this._seatRims(mats);
     this._regions(box, mats);
+    this._ambInit(box, mats); this._applyWheels(); this._applyAmbient();
     scene.add(car);
     const L = box.max.x - box.min.x, W = box.max.z - box.min.z, H = box.max.y - box.min.y;
     G.blob.scale.set(L * 1.25, W * 1.6, 1);
@@ -273,7 +287,7 @@ export class CarScene {
     G.beam = new THREE.SpotLight(0xfff4dc, 0, 9, .5, .6, 1.2); G.beam.position.set(hx - .2, hy, 0); G.beam.target.position.set(hx + 4, 0, 0); scene.add(G.beam, G.beam.target);
     G.ring = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 64), new THREE.MeshBasicMaterial({ color: 0x5a86ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
     G.ring.rotation.x = -Math.PI / 2; G.ring.position.set(box.max.x - .35, .01, 0); scene.add(G.ring);   // centro por baixo da frente (para-choques)
-    this._sentryFloor(box);
+    if (this.opts.sentryFloor) this._sentryFloor(box);
     this._floorTextInit(box);
     // porta de carga aberta: pequeno ponto laranja a piscar por cima dela (no modelo a porta não é uma peça à parte)
     const pd = G.portDot = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTex([[0, 'rgba(255,255,255,1)'], [.35, 'rgba(255,255,255,.9)'], [.6, 'rgba(255,255,255,.3)'], [1, 'rgba(255,255,255,0)']]), color: 0xff8a00, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false }));
@@ -655,6 +669,46 @@ export class CarScene {
     G.reflNeed = 3;
   }
 
+  // Jantes e tampões (só nos modelos nossos): o ficheiro traz todos os conjuntos ("Wheel_<conjunto>_…") e mostra-se o escolhido no editor.
+  // opts.wheelSets: { id: [conjunto, cor da face] }
+  setWheels(id) { if (this.state.wheels === id) return; this.state.wheels = id; this._applyWheels(); }
+  _applyWheels() {
+    const G = this.G, ws = this.opts.wheelSets; if (!ws || !G.car || !G.mats) return;
+    const [set, face] = ws[this.state.wheels] || Object.values(ws)[0];
+    G.car.traverse(o => { const m = /^Wheel_([a-z]+)_/.exec(o.name); if (m) o.visible = m[1] === set; });
+    if (face) (G.mats['RimFace'] || []).forEach(o => { o.material.color.set(face); });
+    this.renderer.shadowMap.needsUpdate = true; G.reflNeed = 3;
+  }
+  // LEDs do interior (só no desenho: nenhuma integração tem este comando). A linha é o material "Ambient"; o clarão à volta
+  // pinta-se nos painéis das portas, no tablier e no chão da frente, conforme a distância à linha. c: cor, ou '' desligados
+  setAmbient(c) { if (this.state.ambient === c) return; this.state.ambient = c; this._applyAmbient(); }
+  _ambInit(box, mats) {
+    const L = mats['Ambient']; if (!L) return;
+    const b = new THREE.Box3(); L.forEach(o => b.expandByObject(o));
+    // a linha das portas é direita; a do tablier acompanha a curva do para-brisas: x = x0 − k·z², y = y0 − q·z² (medidas na própria peça)
+    const Z = Math.max(b.max.z, -b.min.z), v = new THREE.Vector3(), avg = (lo, hi) => { let n = 0, x = 0, y = 0; L.forEach(o => { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); const a = Math.abs(v.z) / Z; if (a >= lo && a <= hi) { n++; x += v.x; y += v.y; } } }); return n ? { x: x / n, y: y / n } : { x: b.max.x, y: (b.min.y + b.max.y) / 2 }; };
+    const c0 = avg(0, .12), c1 = avg(.55, .65), dr = avg(.96, 1), zz = (.6 * Z) ** 2;
+    const U = this._amb = { uAmb: { value: new THREE.Color(0, 0, 0) }, uAmbP: { value: new THREE.Vector3(c0.x, dr.y, Z) }, uAmbK: { value: new THREE.Vector3((c0.x - c1.x) / zz, c0.y, (c0.y - c1.y) / zz) } };
+    const patched = new Set();
+    for (const n of ['interior', 'InteriorDecor', 'Strip']) (mats[n] || []).forEach(o => {
+      const m = o.material; if (patched.has(m)) return; patched.add(m);
+      m.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, U);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAmbW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAmbW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAmbW;\nuniform vec3 uAmb;\nuniform vec3 uAmbP;\nuniform vec3 uAmbK;')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float z2 = vAmbW.z * vAmbW.z, xs = uAmbP.x - uAmbK.x * z2, d1 = length(vec2(vAmbW.x - xs, vAmbW.y - uAmbK.y + uAmbK.z * z2)), d2 = abs(vAmbW.y - uAmbP.y); float side = smoothstep(uAmbP.z - .26, uAmbP.z - .03, abs(vAmbW.z)) * (1.0 - smoothstep(xs - .05, xs + .03, vAmbW.x)); totalEmissiveRadiance += uAmb * (.21 * exp(-d1 / .022) + .015 * exp(-d1 / .10) + side * (.21 * exp(-d2 / .022) + .015 * exp(-d2 / .10)) + .035 * smoothstep(uAmbP.x - .6, uAmbP.x - .25, vAmbW.x) * exp(-abs(vAmbW.y - .36) / .1)); }');
+      };
+      m.customProgramCacheKey = () => 'gft-ambient'; m.needsUpdate = true;
+    });
+  }
+  _applyAmbient() {
+    const L = this.G.mats && this.G.mats['Ambient']; if (!L || !this._amb) return;
+    const c = this.state.ambient || '', k = new THREE.Color(c || 0x000000);
+    this._amb.uAmb.value.copy(k);
+    L.forEach(o => { const m = o.material; m.color.set(c ? 0x000000 : 0x26272a); m.emissive.copy(k); m.emissiveIntensity = c ? 3.2 : 0; });
+    this.G.reflNeed = 3;
+  }
+
   setPaint(p) { if (this.state.paint === p) return; this.state.paint = p; this._applyPaint(); }
   _applyPaint() {
     if (!this.paintMat) return; const p = this.state.paint;
@@ -663,6 +717,8 @@ export class CarScene {
     this.paintMat.envMapIntensity = p.light ? 1 : 1.25;
     if (p.steel && !this._envSteel) { const pm = new THREE.PMREMGenerator(this.renderer); this._envSteel = pm.fromScene(steelEnv(), .02).texture; pm.dispose(); }
     this.paintMat.envMap = p.steel ? this._envSteel : null; if (p.steel) this.paintMat.envMapIntensity = this.state.dark ? .8 : 1; this.paintMat.clearcoat = p.coat ?? 1; this.paintMat.clearcoatRoughness = .04; this.paintMat.needsUpdate = true;
+    // juntas (modelos nossos): sombra da própria cor, e não um risco preto
+    (this.G.mats && this.G.mats['Gap'] || []).forEach(o => o.material.color.copy(this.paintMat.color).multiplyScalar(.16));
     this.G.reflNeed = 3;
   }
   setTheme(dark) { if (this.state.dark === dark && this._themed) return; this._themed = !!this.G.ground && !!this.G.box; this.state.dark = dark; this._applyTheme(); }
@@ -778,56 +834,6 @@ export class CarScene {
     u.uOn.value += ((k ? 1 : 0) - u.uOn.value) * (1 - Math.exp(-dt * 3)); u.uDark.value = this.state.dark ? 1 : 0;
     u.uT.value = (u.uT.value + dt) % 600; m.visible = u.uOn.value > .004;
     return m.visible || !!k;
-  }
-
-  _sentryFloor(box) {
-    const G = this.G, fl = G.wheels && G.wheels.fl, fr = G.wheels && G.wheels.fr; if (!fl || !fr) return;
-    const ax = (fl.pos.x + fr.pos.x) / 2, inner = Math.abs(fl.pos.z - fr.pos.z) - .34;   // entre as faces de dentro dos pneus
-    const cx = Math.min(ax + .55, box.max.x - .5), cz = (fl.pos.z + fr.pos.z) / 2;
-    const geo = new THREE.PlaneGeometry(2.0, inner);
-    // Como o scanner do K.I.T.T. (medido num vídeo da série, 20/12/2026): cada sítio por onde a luz passa acende quase logo,
-    // fica no máximo ~0,25 s e apaga-se devagar (~0,65 s); a luz tem sempre o mesmo tamanho e não pára nas pontas.
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { uLight: { value: new THREE.Vector2(cx, cz) }, uT: { value: 0 }, uZ: { value: new THREE.Vector2(cz, cz) }, uOn: { value: 0 }, uDark: { value: 1 } },
-      transparent: true, depthWrite: false, toneMapped: false,
-      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      // (os includes logdepthbuf só contam se se voltar a ligar o logarithmicDepthBuffer)
-      vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv; varying vec2 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
-      fragmentShader: `#include <logdepthbuf_pars_fragment>
-        uniform vec2 uLight; uniform float uT; uniform vec2 uZ; uniform float uOn; uniform float uDark; varying vec2 vUv; varying vec2 vW;
-        const float T = 1.05, HOLD = .25, FADE = .65, LEAD = .14;   // s: uma passagem; no máximo; a apagar; a acender
-        void main(){
-          #include <logdepthbuf_fragment>
-          // Para cada ponto do chão: há quanto tempo a luz passou por ele (ida ou volta) e quanto falta para voltar a passar.
-          // O brilho depende só disso (como as lâmpadas do K.I.T.T.): cheio logo a seguir à passagem, depois a apagar-se no sítio;
-          // à frente da luz só o acender rápido (LEAD). A luz vai e vem a velocidade constante, sem pausa nas pontas.
-          float len = uZ.y - uZ.x, u = (vW.y - uZ.x) / len, uc = clamp(u, 0., 1.), P = 2. * T, tc = mod(uT, P);
-          float a1 = mod(tc - T * uc, P), a2 = mod(tc - T * (2. - uc), P);
-          float age = min(a1, a2), next = min(P - a1, P - a2);
-          float b = max(1. - smoothstep(HOLD, HOLD + FADE, age), 1. - smoothstep(0., LEAD, next));
-          // para a frente e para trás do carro a luz é uma faixa de ~22 cm que acaba depressa, sem se espalhar para a
-          // frente do carro (reparo do Diogo, 20/12/2026); para lá das pontas cai suavemente
-          float dx = vW.x - uLight.x, dz = (u - uc) * len, hz = .07;
-          float a = b * exp(-dx * dx / (.11 * .11)) * pow(hz * hz / (dz * dz + hz * hz), 1.5) * 1.5;
-          float edge = smoothstep(0., .12, vUv.y) * smoothstep(1., .88, vUv.y) * smoothstep(0., .15, vUv.x) * smoothstep(1., .85, vUv.x);
-          a = clamp(a * 1.6, 0., 1.) * edge * uOn;
-          vec3 c = vec3(1., .07, .02);
-          gl_FragColor = uDark > .5 ? vec4(c * a * 1.2, 0.) : vec4(c * a * .75, a * .7);
-        }`,
-    });
-    const m = G.sentry = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(cx, .006, cz); m.renderOrder = 5; this.scene.add(m);
-    G.sentryZ = [cz - inner / 2 + .28, cz + inner / 2 - .28];
-    mat.uniforms.uZ.value.set(G.sentryZ[0], G.sentryZ[1]);
-    G.sentryAxleX = ax;
-    // o verde do carregamento apaga-se à volta do eixo da frente quando o sentinela está ligado
-    const um = G.under.material, mask = this._underMask = { value: 0 }, mx = { value: cx };
-    um.onBeforeCompile = sh => {
-      sh.uniforms.uMask = mask; sh.uniforms.uMaskX = mx;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWX;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWX = (modelMatrix * vec4(transformed, 1.0)).x;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMask; uniform float uMaskX; varying float vWX;')
-        .replace('#include <premultiplied_alpha_fragment>', '#include <premultiplied_alpha_fragment>\ngl_FragColor *= mix(1.0, smoothstep(.75, 1.15, abs(vWX - uMaskX)), uMask);');
-    };
-    um.customProgramCacheKey = () => 'gft-under-mask'; um.needsUpdate = true;
   }
 
   setCarState(s) { Object.assign(this.state, s); }
@@ -1193,11 +1199,74 @@ export class CarScene {
     if (q !== G.reflQ) { G.reflQ = q; this._sizeRefl(); }
   }
   _setLights(name, v) { ((this.G.lightMats && this.G.lightMats[name]) || []).forEach(m => m.emissiveIntensity = v); }
+  // Sentinela com a luz a varrer o chão, à K.I.T.T.: só nos modelos com opts.sentryFloor, em que as luzes diurnas não são uma peça à
+  // parte e os faróis acendiam aos bocados (decisão do Diogo, 23/12/2026)
+  _sentryFloor(box) {
+    const G = this.G, fl = G.wheels && G.wheels.fl, fr = G.wheels && G.wheels.fr; if (!fl || !fr) return;
+    const ax = (fl.pos.x + fr.pos.x) / 2, inner = Math.abs(fl.pos.z - fr.pos.z) - .34;   // entre as faces de dentro dos pneus
+    const cx = Math.min(ax + .55, box.max.x - .5), cz = (fl.pos.z + fr.pos.z) / 2;
+    const geo = new THREE.PlaneGeometry(2.0, inner);
+    // Como o scanner do K.I.T.T. (medido num vídeo da série, 20/12/2026): cada sítio por onde a luz passa acende quase logo,
+    // fica no máximo ~0,25 s e apaga-se devagar (~0,65 s); a luz tem sempre o mesmo tamanho e não pára nas pontas.
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uLight: { value: new THREE.Vector2(cx, cz) }, uT: { value: 0 }, uZ: { value: new THREE.Vector2(cz, cz) }, uOn: { value: 0 }, uDark: { value: 1 } },
+      transparent: true, depthWrite: false, toneMapped: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      // (os includes logdepthbuf só contam se se voltar a ligar o logarithmicDepthBuffer)
+      vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv; varying vec2 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
+      fragmentShader: `#include <logdepthbuf_pars_fragment>
+        uniform vec2 uLight; uniform float uT; uniform vec2 uZ; uniform float uOn; uniform float uDark; varying vec2 vUv; varying vec2 vW;
+        const float T = 1.05, HOLD = .25, FADE = .65, LEAD = .14;   // s: uma passagem; no máximo; a apagar; a acender
+        void main(){
+          #include <logdepthbuf_fragment>
+          // Para cada ponto do chão: há quanto tempo a luz passou por ele (ida ou volta) e quanto falta para voltar a passar.
+          // O brilho depende só disso (como as lâmpadas do K.I.T.T.): cheio logo a seguir à passagem, depois a apagar-se no sítio;
+          // à frente da luz só o acender rápido (LEAD). A luz vai e vem a velocidade constante, sem pausa nas pontas.
+          float len = uZ.y - uZ.x, u = (vW.y - uZ.x) / len, uc = clamp(u, 0., 1.), P = 2. * T, tc = mod(uT, P);
+          float a1 = mod(tc - T * uc, P), a2 = mod(tc - T * (2. - uc), P);
+          float age = min(a1, a2), next = min(P - a1, P - a2);
+          float b = max(1. - smoothstep(HOLD, HOLD + FADE, age), 1. - smoothstep(0., LEAD, next));
+          // para a frente e para trás do carro a luz é uma faixa de ~22 cm que acaba depressa, sem se espalhar para a
+          // frente do carro (reparo do Diogo, 20/12/2026); para lá das pontas cai suavemente
+          float dx = vW.x - uLight.x, dz = (u - uc) * len, hz = .07;
+          float a = b * exp(-dx * dx / (.11 * .11)) * pow(hz * hz / (dz * dz + hz * hz), 1.5) * 1.5;
+          float edge = smoothstep(0., .12, vUv.y) * smoothstep(1., .88, vUv.y) * smoothstep(0., .15, vUv.x) * smoothstep(1., .85, vUv.x);
+          a = clamp(a * 1.6, 0., 1.) * edge * uOn;
+          vec3 c = vec3(1., .07, .02);
+          gl_FragColor = uDark > .5 ? vec4(c * a * 1.2, 0.) : vec4(c * a * .75, a * .7);
+        }`,
+    });
+    const m = G.sentry = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(cx, .006, cz); m.renderOrder = 5; this.scene.add(m);
+    G.sentryZ = [cz - inner / 2 + .28, cz + inner / 2 - .28];
+    mat.uniforms.uZ.value.set(G.sentryZ[0], G.sentryZ[1]);
+    G.sentryAxleX = ax;
+    // o verde do carregamento apaga-se à volta do eixo da frente quando o sentinela está ligado
+    const um = G.under.material, mask = this._underMask = { value: 0 }, mx = { value: cx };
+    um.onBeforeCompile = sh => {
+      sh.uniforms.uMask = mask; sh.uniforms.uMaskX = mx;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWX;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWX = (modelMatrix * vec4(transformed, 1.0)).x;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMask; uniform float uMaskX; varying float vWX;')
+        .replace('#include <premultiplied_alpha_fragment>', '#include <premultiplied_alpha_fragment>\ngl_FragColor *= mix(1.0, smoothstep(.75, 1.15, abs(vWX - uMaskX)), uMask);');
+    };
+    um.customProgramCacheKey = () => 'gft-under-mask'; um.needsUpdate = true;
+  }
+
+  // Sentinela: os LEDs dos faróis a pulsar em vermelho, nos outros modelos (pedido do Diogo, 23/12/2026; antes era uma luz a varrer
+  // o chão por baixo do para-choques). Só os LEDs, sem clarão à volta (reparo dele, 23/12/2026). Se as luzes estiverem a piscar em branco (botão Luzes, trancar), o branco manda.
+  _sentryLights(head, t) {
+    const G = this.G, on = !!this.state.sentry && !head && !this.opts.sentryFloor, red = this._sentryRed ||= new THREE.Color(1, 0, 0); if (!on && !G.sentryLit) return;
+    const p = .5 - .5 * Math.cos(t * Math.PI * 2 / 1.8), k = .12 + .88 * p * p * (3 - 2 * p); G.sentryLit = on;
+    (G.lightMats && G.lightMats['HeadLight'] || []).forEach(m => {
+      const u = m.userData; if (u.noSentry) return; if (!u.ledBase) { u.ledBase = m.color.clone(); u.ledGlow = m.emissive.clone(); }
+      m.color.copy(u.ledBase); m.emissive.copy(on ? red : u.ledGlow); if (on) { m.color.lerp(red, 1).multiplyScalar(.12); m.emissiveIntensity = k * 1.15;   // mais do que isto e o vermelho vira laranja
+      }
+    });
+  }
   _fx(now, t) {
     const G = this.G, fx = G.fx, S = this.state; let head = 0, tail = 0;
     if (fx.flash) { const e = (now - fx.flash) / 1000; if (e > 2.7) fx.flash = 0; else head = tail = Math.max(0, Math.sin(e * Math.PI / .9)) ** .6; }
     if (fx.lock) { const e = (now - fx.lock) / 1000; if (e > .9) fx.lock = 0; else { const v = Math.max(0, Math.sin(e / .45 * Math.PI)); head = Math.max(head, v); tail = Math.max(tail, v); } }
-    this._setLights('HeadLight', head * 4); this._setLights('TailLight', tail * 5); this._setLights('RearLightBar', tail * 5);
+    this._setLights('HeadLight', head * 4); this._sentryLights(head, t); this._setLights('TailLight', tail * 5); this._setLights('RearLightBar', tail * 5);
     this.camera.getWorldDirection(this._camDir);
     const vis = n => THREE.MathUtils.clamp(-n.dot(this._camDir) * 2.2 + .2, 0, 1);
     G.glows.head.forEach((s, i) => s.material.opacity = head * .9 * vis(G.glows.headN[i]));

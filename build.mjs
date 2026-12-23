@@ -22,7 +22,7 @@ for (const [code, messages] of Object.entries(translations)) {
 }
 const define = { __GFT_TRANSLATIONS__: JSON.stringify(translations) };
 await build({ define, entryPoints: ['src/card.js'], bundle: true, format: 'esm', minify: true, target: 'es2021', outfile: 'dist/garage-for-tesla-card.js', legalComments: 'eof' });
-copyFileSync('src/model3.glb', 'dist/garage-for-tesla-model3-highland.glb');
+copyFileSync('src/model3.glb', 'dist/garage-for-tesla-model3-2024.glb');
 copyFileSync('src/model3_classic.glb', 'dist/garage-for-tesla-model3-classic.glb');
 copyFileSync('src/modely_juniper.glb', 'dist/garage-for-tesla-modely-juniper.glb');
 copyFileSync('src/modely_classic.glb', 'dist/garage-for-tesla-modely-classic.glb');

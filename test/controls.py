@@ -63,7 +63,7 @@ with sync_playwright() as p:
     about.click()
     expect(page.locator('.menu h2')).to_have_text('About')
     expect(page.locator('.menu .credit')).to_be_visible()
-    expect(page.locator('.menu .fb a')).to_have_count(2)
+    expect(page.locator('.menu .fb a')).to_have_count(3)
     page.locator('.menu .x').click()
     expect(page.locator('.shortcuts button').first).to_be_visible()
 

@@ -154,6 +154,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 /* bancos com ventilação: o ícone é um botão (Aquecer/Ventilar), com setinhas no canto */
 .row .ic.pick{cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--blue)}
 .row .ic.pick:after{content:"";position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M21 9l-4-4v3h-7v2h7v3M7 11l-4 4 4 4v-3h7v-2H7v-3z'/%3E%3C/svg%3E") center/11px no-repeat}
+/* LEDs do interior: bolinhas de cor e uma livre */
+.pal{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:8px}
+.pal button,.pal label{position:relative;width:100%;aspect-ratio:1;border-radius:50%;padding:0;background:var(--c);border:1px solid var(--tile-b);cursor:pointer}
+.row .note{margin-top:8px;font-size:12px;line-height:1.35;color:var(--fg2)}
+.pal .any{background:conic-gradient(#ff3b30,#ffd21f,#34d158,#1fd6d6,#2f7bff,#c43bff,#ff3b30)}
+.pal .any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pal .on{box-shadow:0 0 0 2px var(--row),0 0 0 4px var(--fg)}
 .sl{display:flex;align-items:center;gap:10px;margin-top:6px}
 .sl input{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(to right,var(--blue) var(--p,50%),var(--track) var(--p,50%));outline:none}
 .root.dark .sl input{background:linear-gradient(to right,var(--blue) var(--p,50%),rgba(255,255,255,.16) var(--p,50%))}
@@ -163,11 +170,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .stp{display:flex;align-items:center;gap:4px;flex:none}
 .stp button{width:34px;height:30px;border-radius:99px;background:var(--tile-on);border:1px solid var(--tile-b);display:grid;place-items:center;font-size:18px;line-height:1}
 .stp .v{min-width:54px;text-align:center;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
-.fb{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 6px -8px}
-.fb a{display:inline-flex;align-items:center;gap:6px;min-height:36px;font-size:13px;font-weight:600;color:var(--fg2);text-decoration:none;-webkit-tap-highlight-color:transparent;transition:color .2s}
+.fb{display:flex;flex-wrap:wrap;gap:6px 10px;margin:0 4px -8px}
+.fb a{display:inline-flex;align-items:center;gap:4px;min-height:36px;font-size:12.5px;font-weight:600;color:var(--fg2);text-decoration:none;-webkit-tap-highlight-color:transparent;transition:color .2s}
 .fb a:hover,.fb a:active{color:var(--fg)}
 .fb a:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px;border-radius:8px}
-.fb ha-icon{--mdc-icon-size:17px}
+.fb ha-icon{--mdc-icon-size:16px}
 .credit{font-size:11px;line-height:1.5;color:var(--fg3);margin:0 6px}
 .credit a{color:inherit}
 .empty{padding:40px;color:var(--fg2);font-size:15px}
