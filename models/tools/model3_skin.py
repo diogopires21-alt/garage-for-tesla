@@ -48,7 +48,7 @@ def skin(M, name, mat, off=0., hem=.012, inner=None, hemmat=None):
         Q = np.concatenate([a, b, d, c]); i = np.arange(n); H = np.concatenate([np.stack([i, i + 2 * n, i + n], 1), np.stack([i, i + 3 * n, i + 2 * n], 1)])
         out = np.cross(b - a, na); out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9); f = fnorm(Q, H)[:n]; H = H if (f * out).sum() > 0 else H[:, ::-1]; ac = np.zeros_like(M.V); np.add.at(ac, e[:, 0], out); np.add.at(ac, e[:, 1], out); ac /= np.maximum(np.linalg.norm(ac, axis=1, keepdims=True), 1e-9)
         sm = lambda k: np.where(((ac[e[:, k]] * out).sum(1) > .85)[:, None], ac[e[:, k]], out); oa, ob = sm(0), sm(1); NH = np.concatenate([oa, ob, ob, oa]); q = (a + b) / 2; k = np.abs(flare(q[:, 0], q[:, 2])) < .0025 if mat == 'Paint' else np.ones(n, bool)      # na chapa só a aba das cavas é pintada; a das juntas é escura
-        for z, nm, mt in ((k, name, mat), (~k, 'Gap', 'Gap')): z2 = np.r_[z, z]; put(nm, mt, Q, H[z2], NH) if z.any() else None        # normais lisas ao longo da aba (faz canto só onde a linha faz canto)
+        for z, nm, mt in ((k, hemmat or name, hemmat or mat), (~k, 'Gap', 'Gap')): z2 = np.r_[z, z]; put(nm, mt, Q, H[z2], NH) if z.any() else None        # normais lisas ao longo da aba (faz canto só onde a linha faz canto)
     if inner: Vi = M.V - N * inner[1]; put(inner[0], inner[0], Vi, T[:, ::-1], -N)
 def rise(M, D, mat, hem=0):
     """peça em relevo: cada ponto anda D(ponto) ao longo da normal, e a normal roda com a inclinação do relevo"""

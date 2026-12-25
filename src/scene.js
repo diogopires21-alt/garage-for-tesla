@@ -216,7 +216,7 @@ export class CarScene {
     this._heatParts(box, mats);
     this._seatRims(mats);
     this._regions(box, mats);
-    this._ambInit(box, mats); this._applyWheels(); this._applyAmbient();
+    this._ambInit(box, mats); this._applyWheels(); this._applyTrim(); this._applyAmbient();
     scene.add(car);
     const L = box.max.x - box.min.x, W = box.max.z - box.min.z, H = box.max.y - box.min.y;
     G.blob.scale.set(L * 1.25, W * 1.6, 1);
@@ -648,6 +648,8 @@ export class CarScene {
         if (!o.userData.seatMat) { o.material = o.userData.seatMat = o.material.clone(); if (name === 'SeatsInsert') perforate(o.material); }
         o.material.color.set(col); o.material.roughness = rough; o.material.userData.heatBase = o.material.color.getHex(); o.material.userData.heatLit = true;
       });
+      // régua do tablier e das portas (Model 3 2017–2023): madeira com o interior preto, branca com o branco
+      (G.mats['Decor'] || []).forEach(o => o.material.color.set(white ? 0xdedcd6 : 0x8a6a4b));
       return;
     }
     const black = this.state.interior === 'black', box = G.box;
@@ -678,6 +680,12 @@ export class CarScene {
     G.car.traverse(o => { const m = /^Wheel_([a-z]+)_/.exec(o.name); if (m) o.visible = m[1] === set; });
     if (face) (G.mats['RimFace'] || []).forEach(o => { o.material.color.set(face); });
     this.renderer.shadowMap.needsUpdate = true; G.reflNeed = 3;
+  }
+  // Frisos dos vidros, puxadores e câmaras (material "Friso"): cromados até 2020, pretos desde 2021. opts.trimColors: { id: [cor, rugosidade, metal] }
+  setTrim(id) { if (this.state.trim === id) return; this.state.trim = id; this._applyTrim(); }
+  _applyTrim() {
+    const G = this.G, tc = this.opts.trimColors; if (!tc || !G.mats) return;
+    const [c, r, m] = tc[this.state.trim] || Object.values(tc)[0]; (G.mats['Friso'] || []).forEach(o => { o.material.color.set(c); o.material.roughness = r; o.material.metalness = m; }); G.reflNeed = 3;
   }
   // LEDs do interior (só no desenho: nenhuma integração tem este comando). A linha é o material "Ambient"; o clarão à volta
   // pinta-se nos painéis das portas, no tablier e no chão da frente, conforme a distância à linha. c: cor, ou '' desligados

@@ -10,8 +10,8 @@ A 3D dashboard card for Home Assistant that puts your Tesla front and centre: a 
 
 - **3D car** you can rotate, with a reflective glass floor and a background that matches your paint colour.
 - **Information on the car itself**: lock state on the roof, frunk and trunk at each end, charging power at the charge port, tyre pressures on a top-down view, battery and range in the header.
-- **Live effects on the 3D car**: charging light under the car, energy added written on the floor next to the car while the cable is plugged in, headlights pulsing red in Sentry Mode (a red light sweeping under the front on the Model 3 2017–2023, Model Y 2020–2024 and Model S), open doors/frunk and low tyres blinking orange, heated seats and heated steering wheel blinking red, ventilated seats blinking blue.
-- **Wheels and interior LEDs** (Model 3 2024+): pick the wheels or covers your car has, and turn on the interior LEDs to choose their colour in the Controls menu. The LEDs are only in the 3D car: no integration can change them in the real one.
+- **Live effects on the 3D car**: charging light under the car, energy added written on the floor next to the car while the cable is plugged in, headlights pulsing red in Sentry Mode (a red light sweeping under the front on the Model Y 2020–2024 and Model S), open doors/frunk and low tyres blinking orange, heated seats and heated steering wheel blinking red, ventilated seats blinking blue.
+- **Wheels, trim and interior LEDs** (Model 3): pick the wheels or covers your car has. On the Model 3 2017–2023 you can also choose black or chrome trim, and on the Model 3 2024+ turn on the interior LEDs to choose their colour in the Controls menu. The LEDs are only in the 3D car: no integration can change them in the real one.
 - **Charger next to the car**: a Wall Connector on a pedestal while charging at a normal (AC) charger, with the handle in the charge port and the light bar showing the state (green running while charging, blue when plugged in but not charging); a Supercharger V4 while fast charging. Option to show the Wall Connector always (cable coiled when unplugged) or no charger at all.
 - **Tap the Wall Connector** to see its readings (last session, total energy, temperatures, current, voltage), if you have the Tesla Wall Connector integration.
 - **Your own order**: the pencil next to "Controls" lets you drag the groups and controls into the order you like. It is saved for your Home Assistant user, so it is the same on your phone and computer.
@@ -91,7 +91,8 @@ car_model: model3_highland           # model3_highland, model3_classic, modely_j
 color: pearl_white                   # only colours that exist for the chosen model (see below)
 interior: white                      # white or black
 theme: auto                          # auto (follow HA), light, dark
-wheels: photon                       # Model 3 (2024+) only: photon, photon_bare, prismata, nova, nova_dark, warp (see below)
+wheels: photon                       # Model 3 only, different for each one (see below)
+trim: black                          # Model 3 (2017–2023) only: black or chrome window trim and door handles
 ambient_light: false                 # Model 3 (2024+) only: true shows the interior LEDs and adds their colour to the menu
 drive_side: lhd                      # lhd or rhd (right-hand drive: steering wheel, driver's seat and doors on the right)
 charger: plugged                     # plugged (only while plugged in), always (Wall Connector also when unplugged), off
@@ -131,6 +132,19 @@ Wheels of the Model 3 (2024+):
 | `nova` | Nova 19″ |
 | `nova_dark` | Dark Nova 19″ |
 | `warp` | Warp 20″, with red calipers |
+
+Wheels of the Model 3 (2017–2023):
+
+| `wheels` | Wheels |
+|---|---|
+| `aero21` | Aero 18″ covers, 2021–2023 (default) |
+| `aero` | Aero 18″ covers, 2017–2020 |
+| `aero_bare` | Aero 18″ without the covers |
+| `sport21` | Sport 19″, 2021–2023 |
+| `sport` | Sport 19″, 2017–2020 |
+| `uber` | Überturbine 20″ (Performance 2021–2023) |
+| `perf` | Performance 20″ (2018–2020) |
+| `perf_dark` | Performance 20″ (2018–2020), dark |
 
 Control keys (for `shortcuts:`, `menu:` and `entities:`): `lock, sentry, valet, climate, defrost, steering_heat, steering_level, seat_fl, seat_fr, seat_rl, seat_rr, charge, charge_port, charge_limit, charge_amps, frunk, trunk, windows, flash, honk, wake, homelink, boombox, keyless`.
 
@@ -209,12 +223,12 @@ The card is free and stays free. If you like it and want to help, the **Donate**
 3D models (compressed for the web, rotated and with renamed materials; the paint and seats are recoloured at runtime):
 
 - Model 3 (2024+): made from scratch for this card (from Tesla's published dimensions and measurements taken from photos, no parts copied), [MIT licence](LICENSE) like the code.
-- Model 3 (2017–2023): ["Tesla M3 model"](https://sketchfab.com/3d-models/tesla-m3-model-3a602469d7874d1397efa67182198705) by **wintrez**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Model 3 (2017–2023): made from scratch for this card (from Tesla's published dimensions and measurements taken from photos, no parts copied), [MIT licence](LICENSE) like the code.
 - Model Y (2025+): ["2025 Tesla Model Y"](https://sketchfab.com/3d-models/2025-tesla-model-y-619601e7800d418da5922c4fa7833f74) by **BloxBloger**, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). **Non-commercial use only**: you can use it freely at home, but not in anything sold or used commercially.
 - Model Y (2020–2024): ["Tesla Model Y 2021"](https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970) by **763468712**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified: paint holes and inward-facing panels fixed, glass made see-through, a centre screen added, and the mesh simplified.
 - Model S (2021+): ["Tesla Model S Plaid"](https://sketchfab.com/3d-models/tesla-model-s-plaid-9de8855fae324e6cbbb83c9b5288c961) by **Lals**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified: parts sorted into paint, glass, lights, wheels, seats and trim (it came all in one colour), glass made see-through and the paint smoothed.
 - Model X (2016–2020): ["TESLA MODEL X (Part 1)"](https://sketchfab.com/3d-models/tesla-model-x-part-1-b69c8d8f607e4822b93eaf277bd36588) by **Number1FanGuy98**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified: new materials and colours (it came all in black), hidden duplicate faces removed and the mesh simplified.
-- Cybertruck: made from scratch for this card (from Tesla's published dimensions and measurements taken from photos; seat proportions checked against the Model 3 (2017–2023) model above, no parts copied), [MIT licence](LICENSE) like the code.
+- Cybertruck: made from scratch for this card (from Tesla's published dimensions and measurements taken from photos; seat proportions checked against the "Tesla M3 model" by wintrez that the card used before, no parts copied), [MIT licence](LICENSE) like the code.
 
 Other:
 

@@ -41,7 +41,8 @@ class GarageForTeslaCardEditor extends HTMLElement {
         { name: 'interior', selector: { select: { mode: 'dropdown', options: [{ value: 'white', label: t(h, 'int_white') }, { value: 'black', label: t(h, 'int_black') }] } } },
         { name: 'theme', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: t(h, 'ed_auto') }, { value: 'light', label: t(h, 'ed_light') }, { value: 'dark', label: t(h, 'ed_dark') }] } } },
       ] },
-      ...(this._model().wheels ? [{ name: 'wheels', selector: { select: { mode: 'dropdown', options: Object.entries(this._model().wheels).map(([k, label]) => ({ value: k, label: label.replace('{bare}', t(h, 'wheels_bare')) })) } } }] : []),
+      ...(this._model().wheels ? [{ name: 'wheels', selector: { select: { mode: 'dropdown', options: Object.entries(this._model().wheels).map(([k, label]) => ({ value: k, label: label.replace('{bare}', t(h, 'wheels_bare')).replace('{dark}', t(h, 'wheels_dark')) })) } } }] : []),
+      ...(this._model().trims ? [{ name: 'trim', selector: { select: { mode: 'dropdown', options: this._model().trims.map(k => ({ value: k, label: t(h, 'trim_' + k) })) } } }] : []),
       ...(this._model().ambient ? [{ name: 'ambient_light', selector: { boolean: {} } }] : []),
       { name: 'drive_side', selector: { select: { mode: 'dropdown', options: ['lhd', 'rhd'].map(k => ({ value: k, label: t(h, 'ds_' + k) })) } } },
       { name: 'charger', selector: { select: { mode: 'dropdown', options: ['plugged', 'always', 'off'].map(k => ({ value: k, label: t(h, 'wc_' + k) })) } } },
@@ -106,7 +107,7 @@ class GarageForTeslaCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const h = this._hass, dev = this._config.device_id || findTeslaVehicle(h), found = detectEntities(h, dev);
-    const data = Object.assign({ car_model: 'model3_highland', color: 'pearl_white', interior: 'white', theme: 'auto', drive_side: 'lhd', charger: 'plugged', presence: true, feedback: true, ...(this._model().wheels ? { wheels: Object.keys(this._model().wheels)[0] } : {}), ...(this._model().ambient ? { ambient_light: false } : {}) }, this._config);
+    const data = Object.assign({ car_model: 'model3_highland', color: 'pearl_white', interior: 'white', theme: 'auto', drive_side: 'lhd', charger: 'plugged', presence: true, feedback: true, ...(this._model().wheels ? { wheels: Object.keys(this._model().wheels)[0] } : {}), ...(this._model().trims ? { trim: this._model().trims[0] } : {}), ...(this._model().ambient ? { ambient_light: false } : {}) }, this._config);
     const access = ACCESS_KEYS.filter(k => this._has(found, k) || (k === 'charge_port' && (found.charging || data.entities?.charging)));   // só leitura (TeslaMate): a etiqueta da porta de carga vem do estado da carga
     this._presence = this._has(found, 'user_present') || !!(this._config.teslamate_device_id && detectEntities(h, this._config.teslamate_device_id).user_present);
     this._actions = Object.keys(SLOTS).some(k => SLOTS[k].kind === 'action' && this._has(found, k));

@@ -107,7 +107,7 @@ def relief(x, ay, z):
     m = (z < .95) & (ay > .55)
     if m.any():
         X, Z = x[m], z[m]; k = step(1.02, .93, X) * step(-1.28, -.75, X); D[m] += k * (.0032 + .0022 * step(.0, .9, X)) * crest(Z - OM(X), .085, .10, .004 + .010 * step(.6, -.4, X))
-    if m.any(): D[m] += .13 * soft(.054 - np.maximum(flare(x[m], z[m]), 0), .003) * step(.10, .28, z[m])                                  # friso à volta das rodas
+    if m.any(): D[m] += .13 * soft(.054 - np.maximum(flare(x[m], z[m]), -.012), .012) * step(.10, .28, z[m])                            # friso à volta das rodas: dobra com raio maior do que a malha, para o reflexo não serrilhar
     return D
 # ---- difusor de trás: moldura saliente em arco, painel recuado e lábio ondulado (tudo em relevo sobre a mesma superfície)
 def basis(d):
@@ -134,7 +134,7 @@ def _upper(x, y, z):
     ay = np.sqrt(y * y + 1e-8)
     w = fair(ay - Ys(x, z), x - Xf(y, z), .035 + .05 * step(.55, .80, ay))                                     # lados + frente
     a = fair(w, z - Zt(x, y), NT(x, ay) + .03 * step(-1.2, -1.7, x))                                            # + capô e ombros
-    b = fair((ay - YG(x, z)) * .91, (z - Zr(x, y)) * (.80 + .2 * step(.9, .2, x)), .060)                        # vidros + tejadilho
+    b = fair((ay - YG(x, z)) * .91, (z - Zr(x, y)) * (.80 + .2 * step(.9, .2, x)), .060) + 1.5 * soft(x - 1.42, .02) * (x > 1.30)                        # vidros + tejadilho; acaba no para-brisas: prolongado, furava por baixo do para-choques
     return -fair(-a, -b, .016 + .03 * step(-.4, -1.0, x) + .04 * step(-1.1, -1.9, x) + .02 * step(.8, 1.0, x)), ay
 def F(P):
     x, y, z = P.T; c, ay = _upper(x, y, z); r, k = rear(y, z)

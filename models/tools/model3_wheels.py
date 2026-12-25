@@ -160,17 +160,17 @@ def warp():
     turn([(.028, y(.06) - .001), (.046, y(.06) - .005), (.062, y(.06) - .020)], 'Rim', 40); cap(.031, y(.06) + .003, 'Rim', 'RimDark')
     v = P(.248, 246, 0); lathe([(0, 0), (.0055, 0), (.0055, -.012)], v.x, HW - .018, v.z, 1, 'Rim', 'Rim', 12)
 
-def build(put_all=True):
-    """faz os quatro conjuntos e devolve os objetos já repetidos nas quatro rodas"""
+def build(sets=None):
+    """faz os conjuntos (por omissão, os do 2024+) e devolve os objetos já repetidos nas quatro rodas"""
     out = []; keep = dict(PARTS); PARTS.clear()
-    for f in (prismata, photon, photonbare, nova, warp):
+    for f in sets or (prismata, photon, photonbare, nova, warp):
         f()
         for m, objs in PARTS.items():
             bpy.ops.object.select_all(action='DESELECT')
             for o in objs: o.select_set(True)
             bpy.context.view_layer.objects.active = objs[0]
             if len(objs) > 1: bpy.ops.object.join()
-            o = bpy.context.view_layer.objects.active; o.name = o.data.name = f'Wheel_{f.__name__}_{m}'
+            o = bpy.context.view_layer.objects.active; o.name = o.data.name = f'Wheel_{getattr(f, "id", f.__name__)}_{m}'
             t = o.modifiers.new('tri', 'TRIANGULATE'); t.keep_custom_normals = True; dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data = me
             for cx in (WB, -WB):
                 for s in (1, -1):

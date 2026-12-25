@@ -317,7 +317,7 @@ function push() {
 }
 extra = await glbFor(MODEL);
 const tmCfg = () => INTEG === 'fleet_tm' ? { teslamate_device_id: TM } : {};
-card.setConfig({ car_model: MODEL, color: q.get('color') || 'pearl_white', interior: q.get('int') || 'white', theme: q.get('theme') || 'auto', ...extra, ...(q.get('wc') ? { charger: q.get('wc') } : {}), ...(q.get('wh') ? { wheels: q.get('wh') } : {}), ...(q.get('led') ? { ambient_light: true } : {}), ...tmCfg(), ...(q.get('fb') === '0' ? { feedback: false } : {}), ...(q.get('nocar') ? { device_id: 'none' } : {}), ...(q.get('h') ? { height: q.get('h') } : {}), ...(q.get('ds') ? { drive_side: q.get('ds') } : {}) });
+card.setConfig({ car_model: MODEL, color: q.get('color') || 'pearl_white', interior: q.get('int') || 'white', theme: q.get('theme') || 'auto', ...extra, ...(q.get('wc') ? { charger: q.get('wc') } : {}), ...(q.get('wh') ? { wheels: q.get('wh') } : {}), ...(q.get('trim') ? { trim: q.get('trim') } : {}), ...(q.get('led') ? { ambient_light: true } : {}), ...tmCfg(), ...(q.get('fb') === '0' ? { feedback: false } : {}), ...(q.get('nocar') ? { device_id: 'none' } : {}), ...(q.get('h') ? { height: q.get('h') } : {}), ...(q.get('ds') ? { drive_side: q.get('ds') } : {}) });
 push();
 document.getElementById('app').appendChild(card);
 window.__card = card;
@@ -368,7 +368,7 @@ body.light #edpanel{background:#fff;color:#1b1d20}body.light #edpanel select,bod
 document.head.appendChild(edCss); document.body.appendChild(edPanel);
 let edCfg = null, edEl = null, edSync = null;   // edSync: passa o que se escolhe no editor para a barra do protótipo
 // o que só se escolhe no editor mantém-se quando se mexe na barra do protótipo
-const edKeep = () => Object.fromEntries(['access_controls', 'shortcuts', 'menu', 'mobile', 'name', 'height', 'presence', 'feedback', 'wheels', 'ambient_light'].filter(k => edCfg && k in edCfg).map(k => [k, edCfg[k]]));
+const edKeep = () => Object.fromEntries(['access_controls', 'shortcuts', 'menu', 'mobile', 'name', 'height', 'presence', 'feedback', 'wheels', 'trim', 'ambient_light'].filter(k => edCfg && k in edCfg).map(k => [k, edCfg[k]]));
 function showEditor() {
   if (!edEl) {
     edEl = document.createElement('garage-for-tesla-card-editor');

@@ -91,6 +91,11 @@ BX, BZ = zip(*sorted([(-1.70, 1.150), (-1.604, 1.119), (-1.534, 1.086), (-1.443,
 XSI = (-1.12, -1.0, -.7, -.45, -.29, .1, .5, .85, .98)
 def zw(x): return .925 - .04 * x if x > -.3 else .938 + .058 * (-.3 - x)
 sheet([[Vector((x, y, FL)) for y in (-.84, 0, .84)] for x in (1.0, -.55)], 'interior', 'interior', (0, 0, 1), 0, 0)
+for s in (1, -1): sheet([[Vector((x, s * y, z)) for y, z in ((.80, .185), (.80, FL), (wall(x, FL) + .004, FL))] for x in (1.02, *XSI[::-1], -1.16)], 'interior', 'interior', (0, 0, 1), 0, 0)      # soleira: fecha a fresta entre o chão e as portas
+for s in (1, -1):                                                                         # e o que ainda deixava ver a rua: aos lados dos pés, atrás dos bancos e junto às cavas de trás
+    sheet([[Vector((x, s * y, z)) for x, y in ((1.015, .55), (1.015, wall(1.0, z) + .015), (.970, wall(.97, z) + .004))] for z in (.185, .30, .46, .62, .80)], 'interior', 'interior', (-1, 0, 0), 0, 0)
+    sheet([[Vector((-1.585, s * y, z)) for y in (0, .4, .68 if z < .74 else min(.80, wall(-1.585, z) + .03) - (.055 if z > .9 else .02 if z > .8 else 0))] for z in (.185, .46, .735, .745, .86, .975)], 'interior', 'interior', (1, 0, 0), 0, 0)
+    sheet([[Vector((x, s * y, .1905)) for y in (.50, .69)] for x in (-1.0, -1.3, -1.59)], 'interior', 'interior', (0, 0, 1), 0, 0)
 for s in (1, -1):                                                                         # portas: painel escuro, tecido a meio, friso claro, apoio de braço
     up = lambda x: float(np.interp(x, BX, BZ)); iny = lambda x, z, d: s * (float(YG(np.array([x]), np.array([z]))[0]) - d)                          # cimo do painel: até ao friso do vidro
     sheet([[Vector((x, s * wall(x, z), z)) for x in XSI] for z in (FL, .46, .66)] + [[Vector((x, s * (wall(x, .86) - .006), .86)) for x in XSI], [Vector((x, s * (wall(x, .90) - .012), zw(x) - (.012 if x > -.5 else .035))) for x in XSI], [Vector((x, iny(x, up(x), .040), up(x) - .006)) for x in XSI], [Vector((x, iny(x, up(x) + .012, .028), up(x) + .012)) for x in XSI]], 'interior', 'interior', (0, -s, 0), 0, 0)
@@ -155,6 +160,14 @@ def shelf(rows, g, m, d, depth=.006): sheet([[Vector((X(y), y, Z(y))) for y in Y
 capw = lambda y: .018 + .110 * (1 - min(1, max(0, (abs(y) - .60) / .16)))
 shelf([(lambda y: .905 - bow(y), lambda y: .879), (lambda y: .928 - bow(y), lambda y: .8855), (lambda y: lerp(.928 - bow(y), XS(y), .6), lambda y: lerp(.8855, ZS(y) - .005, .6)), (lambda y: XS(y) + .001, lambda y: ZS(y) - .005)], 'interior', 'interior', (0, 0, 1))          # prateleira
 shelf([(lambda y: XS(y) + .007, lambda y: ZS(y) + .001), (lambda y: XS(y) + .010, lambda y: ZS(y) + .005), (lambda y: XS(y) + capw(y), lambda y: ZS(y) + .003)], 'interior', 'interior', (0, 0, 1))      # remate até ao vidro
+def tecto(x, y):
+    """altura da chapa ou do vidro por cima do ponto"""
+    lo, hi = .70, 1.40
+    for _ in range(30): m = (lo + hi) / 2; lo, hi = (m, hi) if F(np.array([[x, y, m]]))[0] < 0 else (lo, m)
+    return lo
+sheet([[Vector((XS(y) + capw(y) + a, y, z(y))) for y in YF] for a, z in ((-.002, lambda y: ZS(y) - .02), (.002, lambda y: tecto(XS(y) + capw(y) + .002, y) - .005))], 'interior', 'interior', (-1, 0, 0), 0, 0)      # tapa a fresta entre o tablier e o capô
+sheet([[Vector((XS(y) + .004, y, z)) for y in YF] for z in (.20, .60, .80)] + [[Vector((XS(y) + .004, y, ZS(y) - .001)) for y in YF]], 'interior', 'interior', (-1, 0, 0), 0, 0)      # parede escondida atrás do tablier
+for s in (1, -1): sheet([[Vector((1.015, s * y, .785)) for y in (.74, .78, .82, .86)], [Vector((1.015, s * y, tecto(1.015, y) - .006)) for y in (.74, .78, .82, .86)]], 'interior', 'interior', (-1, 0, 0), 0, 0)
 shelf([(lambda y: XS(y) - .003, lambda y: ZS(y) - .003), (lambda y: XS(y) - .001, lambda y: ZS(y) + .003), (lambda y: XS(y) + .008, lambda y: ZS(y) + .0065)], 'Ambient', 'Ambient', (-1, 0, 1), 0)
 dash([(.905, .879, 1), (.898, .875, 1), (.905, .870, 1)], 'interior', 'interior', .002)
 dash([(.900, .868, 1), (.899, .862, 1)], 'Strip', 'Strip', 0, (-1, 0, 0))

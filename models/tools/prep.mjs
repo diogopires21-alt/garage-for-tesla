@@ -3,9 +3,7 @@
 //  - dá nomes fixos aos materiais que o cartão usa (Paint, Glass, Tyre, Rim, HeadLight, TailLight, RearLightBar, Seats)
 //  - separa peças que estão misturadas no mesmo material (faróis da frente, bancos)
 //  - comprime (meshopt) e tira o que não é usado
-// uso: node models/tools/prep.mjs <m3_classic|my_juniper|my_classic|ms_plaid|mx_2016> <entrada.glb> <saída.glb>
-// m3_classic: depois correr  node models/tools/drop.mjs <saída.glb> <saída.glb> --suporte BlackWash  (tira o suporte da matrícula)
-//             e por fim  node models/tools/m3classic-front.mjs <saída.glb> <saída.glb>  (grelha preta da frente)
+// uso: node models/tools/prep.mjs <my_juniper|my_classic|ms_plaid|mx_2016> <entrada.glb> <saída.glb>
 import { NodeIO, getBounds, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsTransmission } from '@gltf-transform/extensions';
 import { dedup, prune, meshopt, weld, simplifyPrimitive } from '@gltf-transform/functions';
@@ -30,17 +28,6 @@ const inSteerMX = (lo, hi) => lo[0] > .57 && hi[0] < .63 && lo[1] > .5 && hi[1] 
 const inSeatMX = (lo, hi) => lo[0] > .11 && hi[0] < .605 && lo[1] > .28 && hi[1] < .87 && lo[2] > .18 && hi[2] < .82 && !(lo[2] > .38 && hi[2] < .62 && lo[0] > .44);   // a última condição tira a consola
 
 const CFG = {
-  m3_classic: {
-    rename: { carpaint: 'Paint', glass: 'Glass', glassDark: 'GlassDark', TireRubber: 'Tyre', Tire_Rims: 'Rim', RedLight: 'TailLight' },
-    split: [{ from: 'innerLights', to: 'HeadLight', tri: f => f[0] > .5 }],   // a mesma peça tem o interior dos faróis da frente e de trás
-    seats: 'GlossyInterior',
-    drop: ['White', 'LicensePlateText', 'LicensePlateRed', 'LicensePlateYellow'],   // matrícula (frente e trás)
-    tweak: {
-      Glass: { color: [.01, .02, .03, .35], m: .05, r: 0 }, GlassDark: { color: [.01, .015, .02, .55], m: .05, r: 0 },
-      HeadLight: { color: [.9, .9, .92, 1], m: .2, r: .2 }, TailLight: { color: [.25, 0, 0, 1], m: .6, r: .15 },
-      Rim: { color: [.55, .56, .58, 1], m: .9, r: .25 },
-    },
-  },
   my_juniper: {
     rename: { Material_2125765635: 'Paint', glass_base: 'Glass', glass_roof_panorama: 'GlassRoof', glass_headlight222: 'GlassLamp',
       Rubber_Rough: 'Tyre', Material_2125767099: 'Rim', front_white_light: 'HeadLight', back_red_Light: 'TailLight', material: 'RearLightBar' },

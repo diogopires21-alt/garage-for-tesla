@@ -96,10 +96,10 @@ export const ACTION_KEYS = Object.keys(SLOTS).filter(k => SLOTS[k].kind === 'act
 // paint = nome do material da pintura no .glb; length = comprimento real em metros
 export const MODELS = {
   model3_highland: {
-    name: 'Model 3 (2024+)', file: 'garage-for-tesla-model3-2024.glb', paint: 'Paint', length: 4.702,
+    name: 'Model 3 (2024+)', file: 'garage-for-tesla-model3-2024.glb?v=2', paint: 'Paint', length: 4.702,
     colors: ['pearl_white', 'stealth_grey', 'quicksilver', 'diamond_black', 'solid_black', 'ultra_red', 'deep_blue', 'marine_blue'],
     // modelo nosso, desenhado de raiz (models/tools/model3.py), no lugar do de terceiros que houve até à v1.18.2. O nome do ficheiro mudou
-    // de propósito: com o mesmo nome, o browser podia continuar a usar o antigo guardado: as peças da chapa já trazem a zona no nome (Paint_frunk, Paint_frontL…)
+    // de propósito: com o mesmo nome, o browser podia continuar a usar o antigo guardado (quando se corrige um .glb já publicado, subir o ?v= pela mesma razão): as peças da chapa já trazem a zona no nome (Paint_frunk, Paint_frontL…)
     scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .42,
       anchors: { trunk: [.045, .735, .5], port: [.088, .61, .115] }, wcPortMat: 'RedLens',   // porta de carga: na ponta lateral do farolim esquerdo (peça escura com o refletor)
       wheelSets: { photon: ['photon'], photon_bare: ['photonbare'], prismata: ['prismata'], nova: ['nova', '#d3d6da'], nova_dark: ['nova', '#7c7f85'], warp: ['warp'] } },
@@ -107,13 +107,17 @@ export const MODELS = {
     wheels: { photon: 'Photon 18″ (Premium)', photon_bare: 'Photon 18″, {bare}', prismata: 'Prismata 18″ (Standard)', nova: 'Nova 19″ (Premium)', nova_dark: 'Dark Nova 19″ (Premium)', warp: 'Warp 20″ (Performance)' }, ambient: true,
     credit: { title: 'Model 3 (2024+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'MIT', licenseUrl: 'https://github.com/diogopires21-alt/garage-for-tesla/blob/main/LICENSE' },
   },
+  // modelo nosso, desenhado de raiz (models/tools/model3c.py), no lugar do de terceiros que houve até à v1.19.0. O nome do ficheiro mudou de
+  // propósito, como no Model 3 (2024+); a chave é a mesma, para ninguém ter de mudar a configuração
   model3_classic: {
-    name: 'Model 3 (2017–2023)', file: 'garage-for-tesla-model3-classic.glb', paint: 'Paint', length: 4.694,
+    name: 'Model 3 (2017–2023)', file: 'garage-for-tesla-model3-2017.glb', paint: 'Paint', length: 4.694,
     colors: ['pearl_white', 'midnight_silver', 'silver_metallic', 'solid_black', 'deep_blue', 'red_multicoat'],
-    // zonas medidas no modelo (frações do comprimento, 0 = traseira): portas [fim de trás, pilar B, frente], capô a partir de frunkX
-    // wcPort: porta de carga para a pega do Wall Connector, [para a frente, para cima] em metros (Diogo: "uns centímetros mais para cima")
-    scene: { sentryFloor: true, trimName: null, regions: { door: [.21, .46, .72], frunkX: .72, trunkX: .17, doorSplit: 'mesh' }, steer: { mat: 'GlossyInterior' }, wcPort: [0, .035] },
-    credit: { title: 'Tesla M3 model', author: 'wintrez', url: 'https://sketchfab.com/3d-models/tesla-m3-model-3a602469d7874d1397efa67182198705', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },
+    scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .42,
+      anchors: { trunk: [.045, .735, .5], port: [.092, .61, .108] }, wcPortMat: 'RedLens',
+      wheelSets: { aero21: ['aerob'], aero: ['aero'], aero_bare: ['aerobare'], sport21: ['sportb', '#c9ccd0'], sport: ['sport', '#d3d6da'], perf: ['perf', '#d3d6da'], perf_dark: ['perf', '#4b4d51'], uber: ['uber'] }, trimColors: { black: ['#111214', .22, .2], chrome: ['#e6e8eb', .20, .78] } },
+    // jantes vendidas com este modelo; o primeiro é o que aparece se não se escolher nenhum. trims: frisos dos vidros, puxadores e câmaras
+    wheels: { aero21: 'Aero 18″ (2021–2023)', aero: 'Aero 18″ (2017–2020)', aero_bare: 'Aero 18″, {bare}', sport21: 'Sport 19″ (2021–2023)', sport: 'Sport 19″ (2017–2020)', uber: 'Überturbine 20″ (Performance 2021–2023)', perf: 'Performance 20″ (2018–2020)', perf_dark: 'Performance 20″ (2018–2020), {dark}' }, trims: ['black', 'chrome'],
+    credit: { title: 'Model 3 (2017–2023)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'MIT', licenseUrl: 'https://github.com/diogopires21-alt/garage-for-tesla/blob/main/LICENSE' },
   },
   modely_juniper: {
     name: 'Model Y (2025+)', file: 'garage-for-tesla-modely-juniper.glb', paint: 'Paint', length: 4.797,

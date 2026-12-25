@@ -5,7 +5,7 @@ import './editor.js';
 import { CarScene } from './scene.js';
 import { REPO, client, feedbackUrl } from './feedback.js';
 
-export const VERSION = '1.19.0';
+export const VERSION = '1.20.0';
 const DONATE = 'https://paypal.me/diogopires21';
 const modelInfo = key => MODELS[key] || MODELS[DEFAULT_MODEL];
 const modelUrl = m => new URL('./' + m.file, import.meta.url).href;
@@ -227,7 +227,7 @@ class GarageForTeslaCard extends HTMLElement {
     r.classList.toggle('dark', dark); r.classList.toggle('light', !dark);
     r.style.setProperty('--center', bg.center); r.style.setProperty('--mid', bg.mid); r.style.setProperty('--edge', bg.edge);
     this.$.stage.classList.toggle('vivid', !!bg.vivid);
-    if (this._scene && !this._scene.failed) { this._scene.setTheme(dark); this._scene.setPaint(paint); this._scene.setInterior(c.interior === 'black' ? 'black' : 'white'); this._scene.setWheels && this._scene.setWheels(c.wheels); this._scene.setAmbient && this._scene.setAmbient(this._ambColor()); this._scene.setFloorVivid && this._scene.setFloorVivid(!dark && !!bg.vivid); }
+    if (this._scene && !this._scene.failed) { this._scene.setTheme(dark); this._scene.setPaint(paint); this._scene.setInterior(c.interior === 'black' ? 'black' : 'white'); this._scene.setWheels && this._scene.setWheels(c.wheels); this._scene.setTrim && this._scene.setTrim(c.trim); this._scene.setAmbient && this._scene.setAmbient(this._ambColor()); this._scene.setFloorVivid && this._scene.setFloorVivid(!dark && !!bg.vivid); }
 
     if (!this._device || !Object.keys(this._map).length) {
       if (this._structKey !== 'empty') { this._structKey = 'empty'; this._menuTitle(false); this.$.menu.innerHTML = `<div class="empty">${esc(this._t('no_car'))}</div>`; this._feedback(this.$.menu); }
