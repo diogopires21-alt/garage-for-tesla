@@ -233,20 +233,20 @@ The card is free and stays free. If you like it and want to help, the **Donate**
 
 3D models (compressed for the web, rotated and with renamed materials; the paint and seats are recoloured at runtime):
 
-- Model 3 (2024+): made from scratch for this card (from Tesla's published dimensions and measurements taken from photos, no parts copied), [MIT licence](LICENSE) like the code.
-- Model 3 (2017–2023): made from scratch for this card (from Tesla's published dimensions and measurements taken from photos, no parts copied), [MIT licence](LICENSE) like the code.
-- Model Y (2025+): made from scratch for this card (from Tesla's published dimensions and measurements taken from photos, no parts copied), [MIT licence](LICENSE) like the code.
+- Model 3 (2024+): made from scratch for this card (from Tesla's published dimensions and measurements taken from photos, no parts copied), © 2026 Diogo Pires, [CC BY-NC-ND 4.0](models/LICENSE.md) (no commercial use, no modified versions).
+- Model 3 (2017–2023): made from scratch for this card (from Tesla's published dimensions and measurements taken from photos, no parts copied), © 2026 Diogo Pires, [CC BY-NC-ND 4.0](models/LICENSE.md) (no commercial use, no modified versions).
+- Model Y (2025+): made from scratch for this card (from Tesla's published dimensions and measurements taken from photos, no parts copied), © 2026 Diogo Pires, [CC BY-NC-ND 4.0](models/LICENSE.md) (no commercial use, no modified versions).
 - Model Y (2020–2024): ["Tesla Model Y 2021"](https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970) by **763468712**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified: paint holes and inward-facing panels fixed, glass made see-through, a centre screen added, and the mesh simplified.
 - Model S (2021+): ["Tesla Model S Plaid"](https://sketchfab.com/3d-models/tesla-model-s-plaid-9de8855fae324e6cbbb83c9b5288c961) by **Lals**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified: parts sorted into paint, glass, lights, wheels, seats and trim (it came all in one colour), glass made see-through and the paint smoothed.
 - Model X (2016–2020): ["TESLA MODEL X (Part 1)"](https://sketchfab.com/3d-models/tesla-model-x-part-1-b69c8d8f607e4822b93eaf277bd36588) by **Number1FanGuy98**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified: new materials and colours (it came all in black), hidden duplicate faces removed and the mesh simplified.
-- Cybertruck: made from scratch for this card (from Tesla's published dimensions and measurements taken from photos; seat proportions checked against the "Tesla M3 model" by wintrez that the card used before, no parts copied), [MIT licence](LICENSE) like the code.
+- Cybertruck: made from scratch for this card (from Tesla's published dimensions and measurements taken from photos; seat proportions checked against the "Tesla M3 model" by wintrez that the card used before, no parts copied), © 2026 Diogo Pires, [CC BY-NC-ND 4.0](models/LICENSE.md) (no commercial use, no modified versions).
 
 Other:
 
-- Wall Connector, pedestal and Supercharger V4: made from scratch for this card (from Tesla's published dimensions), [MIT licence](LICENSE) like the code.
+- Wall Connector, pedestal and Supercharger V4: made from scratch for this card (from Tesla's published dimensions), © 2026 Diogo Pires, [CC BY-NC-ND 4.0](models/LICENSE.md) (no commercial use, no modified versions).
 - 3D engine: [three.js](https://threejs.org) (MIT).
 - Font for the energy on the floor: [Inter](https://github.com/rsms/inter) Light by The Inter Project Authors, [SIL Open Font License 1.1](third-party/Inter-OFL.txt) (only the characters it needs are embedded).
-- Code: [MIT licence](LICENSE). The 3D models and the font keep their own licences: see [third-party](third-party/README.md).
+- Code: [MIT licence](LICENSE). It does not cover the 3D models or the font: the models made for this card are [CC BY-NC-ND 4.0](models/LICENSE.md), and the models by other people and the font keep their own licences (see [third-party](third-party/README.md)).
 
 ## Roadmap
 

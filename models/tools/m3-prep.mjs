@@ -9,7 +9,7 @@ const [inFile, outFile, title, extra] = process.argv.slice(2);   // extra: desvi
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MeshoptSimplifier.ready; MeshoptSimplifier.useExperimentalFeatures = true;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(inFile);
-doc.getRoot().getAsset().extras = { title, author: 'Garage for Tesla', license: 'MIT (made from scratch for this card)' };
+doc.getRoot().getAsset().extras = { title, author: 'Garage for Tesla (https://github.com/diogopires21-alt/garage-for-tesla)', license: 'CC BY-NC-ND 4.0 (https://creativecommons.org/licenses/by-nc-nd/4.0/)', copyright: '2026 Diogo Pires' };
 await doc.transform(dedup(), weld());
 // juntas e fundos: quase pretos e foscos, não precisam de uma normal por face. Com uma normal média por ponto, os pontos soldam-se e a
 // malha alivia (só nisto o ficheiro perde quase 1 MB, sem se notar)

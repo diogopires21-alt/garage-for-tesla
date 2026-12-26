@@ -105,7 +105,7 @@ export const MODELS = {
       wheelSets: { photon: ['photon'], photon_bare: ['photonbare'], prismata: ['prismata'], nova: ['nova', '#d3d6da'], nova_dark: ['nova', '#7c7f85'], warp: ['warp'] } },
     // jantes e tampões vendidos com o Model 3 (2024+); o primeiro é o que aparece se não se escolher nenhum. ambient: tem LEDs no interior
     wheels: { photon: 'Photon 18″ (Premium)', photon_bare: 'Photon 18″, {bare}', prismata: 'Prismata 18″ (Standard)', nova: 'Nova 19″ (Premium)', nova_dark: 'Dark Nova 19″ (Premium)', warp: 'Warp 20″ (Performance)' }, ambient: true,
-    credit: { title: 'Model 3 (2024+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'MIT', licenseUrl: 'https://github.com/diogopires21-alt/garage-for-tesla/blob/main/LICENSE' },
+    credit: { title: 'Model 3 (2024+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   // modelo nosso, desenhado de raiz (models/tools/model3c.py), no lugar do de terceiros que houve até à v1.19.0. O nome do ficheiro mudou de
   // propósito, como no Model 3 (2024+); a chave é a mesma, para ninguém ter de mudar a configuração
@@ -117,7 +117,7 @@ export const MODELS = {
       wheelSets: { aero21: ['aerob'], aero: ['aero'], aero_bare: ['aerobare'], sport21: ['sportb', '#c9ccd0'], sport: ['sport', '#d3d6da'], perf: ['perf', '#d3d6da'], perf_dark: ['perf', '#4b4d51'], uber: ['uber'] }, trimColors: { black: ['#111214', .22, .2], chrome: ['#e6e8eb', .20, .78] } },
     // jantes vendidas com este modelo; o primeiro é o que aparece se não se escolher nenhum. trims: frisos dos vidros, puxadores e câmaras
     wheels: { aero21: 'Aero 18″ (2021–2023)', aero: 'Aero 18″ (2017–2020)', aero_bare: 'Aero 18″, {bare}', sport21: 'Sport 19″ (2021–2023)', sport: 'Sport 19″ (2017–2020)', uber: 'Überturbine 20″ (Performance 2021–2023)', perf: 'Performance 20″ (2018–2020)', perf_dark: 'Performance 20″ (2018–2020), {dark}' }, trims: ['black', 'chrome'],
-    credit: { title: 'Model 3 (2017–2023)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'MIT', licenseUrl: 'https://github.com/diogopires21-alt/garage-for-tesla/blob/main/LICENSE' },
+    credit: { title: 'Model 3 (2017–2023)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   // modelo nosso, desenhado de raiz (models/tools/modely.py), no lugar do de terceiros que houve até à v1.20.0; ficheiro com nome novo, pela mesma razão do Model 3
   modely_juniper: {
@@ -128,7 +128,7 @@ export const MODELS = {
       wheelSets: { crossflow: ['crossflow'], helix: ['helix', '#b9bcc1'], helix_dark: ['helix', '#55585d'], arachnid: ['arachnid', '#5d5f64'], aperture: ['aperture'] } },
     // jantes e tampões vendidos com este modelo; o primeiro é o que aparece se não se escolher nenhum
     wheels: { crossflow: 'Crossflow 19″ (Premium)', helix: 'Helix 2.0 20″ (Premium)', helix_dark: 'Helix 2.0 20″ (Premium), {dark}', arachnid: 'Arachnid 2.0 21″ (Performance)', aperture: 'Aperture 18″ (Standard)' }, ambient: true, lightName: 'int_zen',   // nome do interior claro neste modelo
-    credit: { title: 'Model Y (2025+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'MIT', licenseUrl: 'https://github.com/diogopires21-alt/garage-for-tesla/blob/main/LICENSE' },
+    credit: { title: 'Model Y (2025+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   modely_classic: {
     name: 'Model Y (2020–2024)', file: 'garage-for-tesla-modely-classic.glb', paint: 'Paint', length: 4.751,
@@ -162,7 +162,7 @@ export const MODELS = {
     // porta de carga: na moldura da cava de trás, do lado do condutor (peça PortDoor)
     scene: { sentryAbove: .45, trimName: null, regions: { door: [.367, .539, .732], frunkX: .8, trunkX: .1 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .45,   // o encosto de cabeça da frente é uma peça à parte (centro a .477); o assento de trás tem o centro a .42
       anchors: { lock: [.578, 1, .5], frunk: [.93, .62, .5], trunk: [.06, .725, .5], port: [.164, .552, .06] }, wcPortMat: 'PortDoor', headGlow: [.965, .565, .15] },
-    credit: { title: 'Cybertruck', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'MIT', licenseUrl: 'https://github.com/diogopires21-alt/garage-for-tesla/blob/main/LICENSE' },
+    credit: { title: 'Cybertruck', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
 };
 export const DEFAULT_MODEL = 'model3_highland';

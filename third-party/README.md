@@ -2,6 +2,8 @@
 
 The MIT licence in [`LICENSE`](../LICENSE) covers the code of this project. The material below was made by other people, keeps its own licence and is NOT covered by the MIT licence.
 
+The 3D models made for this card are not here: they are under CC BY-NC-ND 4.0, see [models/LICENSE.md](../models/LICENSE.md).
+
 ## 3D car models (`dist/*.glb`)
 
 - `dist/garage-for-tesla-modely-classic.glb`: "Tesla Model Y 2021" by 763468712
