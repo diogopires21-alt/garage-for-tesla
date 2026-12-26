@@ -113,6 +113,7 @@
   "ed_ambient_light": "Afficher les LED de l’habitacle",
   "ed_ambient_light_help": "Uniquement sur la voiture 3D : la couleur se choisit dans le menu. L’éclairage de la vraie voiture ne change pas.",
   "int_white": "Blanc",
+  "int_zen": "Gris Zen",
   "int_black": "Noir",
   "ed_name": "Nom (facultatif)",
   "ed_color": "Couleur de la carrosserie",

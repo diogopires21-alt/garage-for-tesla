@@ -19,7 +19,7 @@ OUT = os.path.abspath(sys.argv[1])
 
 for a in (('Paint', '#e8eaec', .3), ('Cladding', '#19191b', .55), ('Plastic', '#64686d', .60, 0, 1, True), ('Gap', '#141415', .9, 0, 1, True), ('Lens', '#c8ccd2', .03, 0, .10, True), ('Clear', '#d5d8dc', .15), ('Reflector', '#33363b', .30, .6, 1, True), ('Emblem', '#8b8e94', .25, .85), ('Gloss', '#060607', .12, 0, 1, True), ('Lamp', '#101114', .12, 0, 1, True), ('Under', '#0b0b0c', .9, 0, 1, True), ('Glass', '#0a0d0f', .04, 0, .30, True), ('GlassRoof', '#050607', .05, 0, .88, True),
           ('Tyre', '#2b2b2d', .72), ('Rim', '#4c4e52', .46, .25, 1, True), ('RimDark', '#34363a', .5, .2, 1, True), ('RimBlack', '#1c1d1f', .34, 0, 1, True), ('RimBarrel', '#1b1c1e', .8, .1, 1, True), ('RimFace', '#d3d6da', .30, .75), ('RimEdge', '#8d9096', .34, .55), ('Disc', '#a3a6aa', .42, .6), ('Caliper', '#c4141c', .3), ('CaliperGrey', '#a4a7ab', .4, .4), ('Chrome', '#c4c6c8', .2, 1), ('HeadLight', '#e6eaf4', .18), ('TailLight', '#b3121a', .14), ('RedLens', '#7d0b10', .15), ('Seats', '#d8d5ce', .55), ('SeatsInsert', '#c9c6bf', .85),
-          ('interior', '#1f2022', .75, 0, 1, True), ('InteriorDecor', '#3a3b3e', .8), ('Yoke', '#161719', .5), ('Ambient', '#26272a', .4), ('Screen', '#07080a', .12), ('Strip', '#c9ccd0', .35)): mat(*a)
+          ('interior', '#1f2022', .75, 0, 1, True), ('InteriorDecor', '#3a3b3e', .8), ('Yoke', '#161719', .5), ('Ambient', '#26272a', .4), ('Tampa', '#8b8d92', .40, .55, 1, True), ('Painel', '#d8d5ce', .6, 0, 1, True), ('Apoio', '#605e5d', .55, 0, 1, True), ('Tecido', '#aaa6a2', .95), ('Screen', '#07080a', .12), ('Strip', '#c9ccd0', .35)): mat(*a)
 MATS['Piping'] = MATS['Seats']
 
 # ---------------------------------------------------------------- chapa, vidros e luzes
@@ -88,7 +88,7 @@ box(-2.24, -2.20, -.60, .60, .175, .33, 'Under', 'Under'); box(2.08, 2.12, -.52,
 # ---------------------------------------------------------------- interior
 def wall(x, z): return float(Ys(np.array([x]), np.array([max(z, .46)]))[0]) - .060
 BX, BZ = zip(*sorted([(-1.70, 1.150), (-1.604, 1.119), (-1.534, 1.086), (-1.443, 1.058), (-1.305, 1.030), (-1.185, 1.010), (-1.018, .991), (-.60, .966), (-.292, .950), (.10, .925), (.45, .902), (.75, .884), (.873, .878), (1.0, .874)]))      # linha de baixo dos vidros
-XSI = (-1.12, -1.0, -.7, -.45, -.29, .1, .5, .85, .98)
+XSI = (-1.12, -1.0, -.7, -.45, -.29, .1, .5, .70, .80, .88, .98)
 def zw(x): return .925 - .04 * x if x > -.3 else .938 + .058 * (-.3 - x)
 sheet([[Vector((x, y, FL)) for y in (-.84, 0, .84)] for x in (1.0, -.55)], 'interior', 'interior', (0, 0, 1), 0, 0)
 for s in (1, -1): sheet([[Vector((x, s * y, z)) for y, z in ((.80, .185), (.80, FL), (wall(x, FL) + .004, FL))] for x in (1.02, *XSI[::-1], -1.16)], 'interior', 'interior', (0, 0, 1), 0, 0)      # soleira: fecha a fresta entre o chão e as portas
@@ -96,6 +96,15 @@ for s in (1, -1):                                                               
     sheet([[Vector((x, s * y, z)) for x, y in ((1.015, .55), (1.015, wall(1.0, z) + .015), (.970, wall(.97, z) + .004))] for z in (.185, .30, .46, .62, .80)], 'interior', 'interior', (-1, 0, 0), 0, 0)
     sheet([[Vector((-1.585, s * y, z)) for y in (0, .4, .68 if z < .74 else min(.80, wall(-1.585, z) + .03) - (.055 if z > .9 else .02 if z > .8 else 0))] for z in (.185, .46, .735, .745, .86, .975)], 'interior', 'interior', (1, 0, 0), 0, 0)
     sheet([[Vector((x, s * y, .1905)) for y in (.50, .69)] for x in (-1.0, -1.3, -1.59)], 'interior', 'interior', (0, 0, 1), 0, 0)
+dl = lambda x: float(np.interp(x, [.50, .70, .88], [.021, .028, .033]))                    # quanto a linha sai da porta: mais à frente, onde o painel engrossa
+def braco(xa, xb, s, z0, front, mat):
+    """apoio de braço: almofada corrida que sobe e afina até ao puxador (z0: altura do meio)"""
+    X = lambda f: lerp(xa, xb, f); SEC = []
+    for f, dz, h, o0, o1 in ((.015, 0, .030, .010, .050), (.04, 0, .038, .006, .066), (.20, 0, .040, .004, .072), (.45, .001, .040, .004, .074), (.58, .005, .038, .008, .076), (.68, .019, .033, .018, .076), (.77, .045, .028, .030, .074), (.85, .075, .024, .034, .070), (.91, .098, .021, .026, .060), (.945, .110, .017, .010, .044), (.96, .114, .012, .006, .034)):
+        z = z0 + dz; y0 = wall(X(f), z); c, r = (o0 + o1) / 2, (o1 - o0) / 2; SEC.append([(X(f) - .10 * h * math.sin(t), s * (y0 - c - r * math.copysign(abs(math.cos(t)) ** .55, math.cos(t))), z + h * math.copysign(abs(math.sin(t)) ** .55, math.sin(t))) for t in [2 * math.pi * k / 20 for k in range(20)]])
+    loft(SEC, mat, mat, ss=1)
+    fa, fb = (.50, .63) if front else (.56, .63); y0 = wall(X(fa), z0 + .04); solid([(X(f), s * (y0 - o), z0 + z) for z in (.0395, .0465) for f, o in ((fa, .018), (fb, .030), (fb, .062), (fa, .062))], [[0, 1, 2, 3], [7, 6, 5, 4]] + [[i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i] for i in range(4)], 'Gloss', 'Gloss', .002)          # botões dos vidros
+LX = .880                                                                                  # onde acaba a linha de luz da porta e começa a do tablier
 for s in (1, -1):                                                                         # portas: painel escuro, tecido a meio, friso claro, apoio de braço
     up = lambda x: float(np.interp(x, BX, BZ)); iny = lambda x, z, d: s * (float(YG(np.array([x]), np.array([z]))[0]) - d)                          # cimo do painel: até ao friso do vidro
     sheet([[Vector((x, s * wall(x, z), z)) for x in XSI] for z in (FL, .46, .66)] + [[Vector((x, s * (wall(x, .86) - .006), .86)) for x in XSI], [Vector((x, s * (wall(x, .90) - .012), zw(x) - (.012 if x > -.5 else .035))) for x in XSI], [Vector((x, iny(x, up(x), .040), up(x) - .006)) for x in XSI], [Vector((x, iny(x, up(x) + .012, .028), up(x) + .012)) for x in XSI]], 'interior', 'interior', (0, -s, 0), 0, 0)
@@ -106,12 +115,14 @@ for s in (1, -1):                                                               
     sheet([low(FL), low(.55), low(.74), mid(.80, .06), mid(.88, .01), top(-.03, .046), top(.004, .028)], 'interior', 'interior', (0, -s, 0), 0, 0)
     for xa, xb, front in ((-.16, .80, True), (-1.02, -.36, False)):
         xs = [lerp(xa, xb, k / 6) for k in range(7)]; w = lambda x, z, d: Vector((x, s * (wall(x, z) - d), z))
-        sheet([[w(x, .845, .012) for x in xs], [w(x, .74, .014) for x in xs], [w(lerp(xa, xb, .02 + .96 * k / 6), .620, .012) for k in range(7)]], 'InteriorDecor', 'InteriorDecor', (0, -s, 0), .008, .002)
-        sheet([[w(x, .862, .016) for x in xs], [w(x, .853, .018) for x in xs]], 'Strip', 'Strip', (0, -s, 0), .006, .001)
-        xl = [lerp(xa, .868 if front else xb, k / 8) for k in range(9)]; sheet([[w(x, .8765, .021) for x in xl], [w(x, .8715, .021) for x in xl]], 'Ambient', 'Ambient', (0, -s, 0), .008, 0)
-        yb = wall((xa + xb) / 2, .6)
-        solid([(x, s * (yb + a), z + dz) for x, dz in ((xa + .03, 0), (lerp(xa, xb, .72), 0), (xb - .05, .055 if front else .10)) for a, z in ((.03, .545), (-.055, .565), (-.062, .600), (.03, .615))], [[0, 1, 2, 3], [11, 10, 9, 8]] + [[4 * j + i, 4 * j + (i + 1) % 4, 4 * j + 4 + (i + 1) % 4, 4 * j + 4 + i] for j in (0, 1) for i in range(4)], 'interior', 'interior', .010)
-        if front: box(xa + .56, xa + .68, *sorted((s * (yb - .050), s * (yb - .012))), .602, .612, 'Gloss', 'Gloss', .003)
+        # painel do meio: branco com o interior branco (fotografia do configurador), do friso ao apoio de braço, cortado na diagonal à frente e com o
+        # rebaixo em arco por trás do puxador; apoio de braço, cimo e bolsa escuros (Diogo, 26/12/2026)
+        X = lambda f: lerp(xa, xb, f); it = lambda f, *q: float(np.interp(f, *zip(*q))); zb = lambda f: it(f, (0, .590), (.70, .590), (1.0, .852)); ff = [k / 40 for k in range(41)]
+        def rec(f, z): a = min(1, max(0, (f - .46) / .42)); zc = .600 + .175 * math.sin(a * math.pi / 2); t = min(1, max(0, (zc - z) / .030)); return .0090 * t * t * (3 - 2 * t) * min(1, max(0, (f - .44) / .06))
+        sheet([[w(X(f), lerp(.8685, zb(f), v), it(v, (0, .012), (.04, .021), (.3, .027), (1, .024)) - rec(f, lerp(.8685, zb(f), v))) for f in ff] for v in (0, .02, .04, .10, .18, .26, .34, .42, .50, .58, .66, .74, .82, .90, 1)], 'Painel', 'Painel', (0, -s, 0), .006, 0)
+        xs = [X(f) for f in (0, .06, .12)]; sheet([[w(x, .8775, .0215) for x in xs], [w(x, .8705, .0215) for x in xs]], 'Strip', 'Strip', (0, -s, 0), .008, .001)          # ponta prateada do friso, antes da linha de luz
+        xl = [lerp(X(.125), LX if front else xb, k / 12) for k in range(13)]; sheet([[w(x, .8765, dl(x)) for x in xl], [w(x, .8715, dl(x)) for x in xl]], 'Ambient', 'Ambient', (0, -s, 0), .008, 0)
+        braco(xa, xb, s, .585, front, 'Apoio')
 
 # ---- bancos: a mesma construção dos do Cybertruck (secções que mudam ao longo de uma linha), com as proporções do Model 3 (2024+)
 def pad3(*a, **k): return pad(*a, piping=False, **k)
@@ -154,11 +165,14 @@ sheet([[Vector((x, y, z)) for y in (-.64, .64)] for x, z in ((RX - .02, .35), (R
 # ---- tablier: cimo escuro, prateleira de tecido com friso claro, parte de baixo
 def bow(y): return .05 * (y / .78) ** 2                                                     # curva para os lados (abraça os lugares)
 YD = [k / 10 for k in range(-8, 9)]
-def dash(pts, g, m, bevel=.004, d=(-1, 0, .6)): sheet([[Vector((x - bow(y), y * k, z)) for y in YD] for x, z, k in pts], g, m, d, .006, bevel)
-YF = np.linspace(-.80, .80, 41); XS = lambda y: 1.045 - .285 * y * y; ZS = lambda y: .893 - .020 * y * y             # linha de LED: junto ao para-brisas, a acompanhar-lhe a curva até às portas
+DX = -.070                                                                                 # frente do tablier: medida na fotografia do interior, a ~12 cm do ecrã e ~25 cm do volante (Diogo, 26/12/2026)
+def dash(pts, g, m, bevel=.004, d=(-1, 0, .6)): sheet([[Vector((x + DX - bow(y), y * k, z - dp(y) * (z > .83))) for y in YD] for x, z, k in pts], g, m, d, .006, bevel)
+YE, ZE = wall(LX, .8740) - dl(LX), .8740; YF = YE * np.sin(np.linspace(-1, 1, 57) * math.pi / 2)          # ponta da linha da porta: a do tablier dobra e acaba nela, só com um risco preto entre as duas (Diogo, 26/12/2026)
+dp = lambda y: .026 * (abs(y) / .80) ** 5                                                  # os cantos do tablier descem para não taparem a linha das portas
+XS = lambda y: 1.045 - .285 * y * y - (1.045 - .285 * YE * YE - LX - .007) * max(0, (abs(y) - .62) / (YE - .62)) ** 3; ZS = lambda y: .893 - (.893 - ZE) * (abs(y) / YE) ** 2.6             # linha de LED: junto ao para-brisas, a acompanhar-lhe a curva até às portas
 def shelf(rows, g, m, d, depth=.006): sheet([[Vector((X(y), y, Z(y))) for y in YF] for X, Z in rows], g, m, d, depth, 0)
 capw = lambda y: .018 + .110 * (1 - min(1, max(0, (abs(y) - .60) / .16)))
-shelf([(lambda y: .905 - bow(y), lambda y: .879), (lambda y: .928 - bow(y), lambda y: .8855), (lambda y: lerp(.928 - bow(y), XS(y), .6), lambda y: lerp(.8855, ZS(y) - .005, .6)), (lambda y: XS(y) + .001, lambda y: ZS(y) - .005)], 'interior', 'interior', (0, 0, 1))          # prateleira
+shelf([(lambda y: .905 + DX - bow(y), lambda y: .879 - dp(y)), (lambda y: .928 + DX - bow(y), lambda y: .8855 - dp(y)), (lambda y: lerp(.928 + DX - bow(y), XS(y), .6), lambda y: min(lerp(.8855, ZS(y) - .005, .6) - .5 * dp(y), ZS(y) - .005)), (lambda y: XS(y) + .001, lambda y: ZS(y) - .005)], 'interior', 'interior', (0, 0, 1))          # prateleira
 shelf([(lambda y: XS(y) + .007, lambda y: ZS(y) + .001), (lambda y: XS(y) + .010, lambda y: ZS(y) + .005), (lambda y: XS(y) + capw(y), lambda y: ZS(y) + .003)], 'interior', 'interior', (0, 0, 1))      # remate até ao vidro
 def tecto(x, y):
     """altura da chapa ou do vidro por cima do ponto"""
@@ -169,25 +183,20 @@ sheet([[Vector((XS(y) + capw(y) + a, y, z(y))) for y in YF] for a, z in ((-.002,
 sheet([[Vector((XS(y) + .004, y, z)) for y in YF] for z in (.20, .60, .80)] + [[Vector((XS(y) + .004, y, ZS(y) - .001)) for y in YF]], 'interior', 'interior', (-1, 0, 0), 0, 0)      # parede escondida atrás do tablier
 for s in (1, -1): sheet([[Vector((1.015, s * y, .785)) for y in (.74, .78, .82, .86)], [Vector((1.015, s * y, tecto(1.015, y) - .006)) for y in (.74, .78, .82, .86)]], 'interior', 'interior', (-1, 0, 0), 0, 0)
 shelf([(lambda y: XS(y) - .003, lambda y: ZS(y) - .003), (lambda y: XS(y) - .001, lambda y: ZS(y) + .003), (lambda y: XS(y) + .008, lambda y: ZS(y) + .0065)], 'Ambient', 'Ambient', (-1, 0, 1), 0)
-dash([(.905, .879, 1), (.898, .875, 1), (.905, .870, 1)], 'interior', 'interior', .002)
-dash([(.900, .868, 1), (.899, .862, 1)], 'Strip', 'Strip', 0, (-1, 0, 0))
-dash([(.905, .860, 1), (.935, .830, 1), (.930, .800, 1)], 'Gloss', 'Gloss', .002)
+dash([(.911, .8785, .955), (.898, .874, .955), (.893, .851, .965), (.907, .839, .97)], 'Tecido', 'Tecido', .004)          # faixa de tecido: clara com o interior branco, escura com o preto (Diogo, 26/12/2026)
+dash([(.914, .839, 1), (.940, .822, 1), (.930, .800, 1)], 'Gloss', 'Gloss', .002)
 dash([(.925, .800, 1), (.870, .792, 1), (.852, .772, 1), (.862, .735, 1), (.930, .690, 1)], 'InteriorDecor', 'InteriorDecor', .004)
 dash([(.925, .695, 1), (.955, .60, 1), (.985, .46, 1.03), (1.03, .30, 1.03), (1.035, FL, 1.03)], 'interior', 'interior', .004)
-slab((.560, .700), (.612, .932), .368, .012, 0, 'Gloss', 'Gloss', .004); slab((.5525, .707), (.6035, .925), .352, .002, 0, 'Screen', 'Screen', 0)
-box(.60, .90, -.05, .05, .745, .79, 'interior', 'interior', .012)
+slab((.690, .700), (.742, .932), .368, .012, 0, 'Gloss', 'Gloss', .004); slab((.6825, .707), (.7335, .925), .352, .002, 0, 'Screen', 'Screen', 0)
+box(.722, .86, -.042, .042, .755, .795, 'interior', 'interior', .012)
 
-# ---- consola: apoio de braço, dois porta-copos, base de carregamento inclinada
-prism([(-.30, FL), (.90, FL), (.90, .60), (.62, .535), (.30, .475), (-.22, .475), (-.30, .45)], -.115, .115, 'interior', 'interior', .014)
-box(-.27, .14, -.118, .118, .462, .540, 'interior', 'interior', .016)
-sheet([[Vector((x, y, z)) for y in (-.095, .095)] for x, z in ((.16, .4775), (.42, .4995))], 'Gloss', 'Gloss', (0, 0, 1), 0, 0)
-for yy in (-.045, .045): prism(ngon(.215, yy, .038, 16, 0), .481, .488, 'Under', 'Under', axis='z')
-for yy in (-.050, .050): slab((.47, .515), (.68, .565), .090, .010, yy, 'InteriorDecor', 'InteriorDecor', .004)
-slab((-.325, .36), (-.306, .475), .20, .02, 0, 'Gloss', 'Gloss', .005); slab((-.3365, .372), (-.3195, .465), .17, .002, 0, 'Screen', 'Screen', 0)
+# ---- consola (console.py)
+from console import consola
+consola(FL, .555, .06, .145, .145, .90, 'interior', 'Tampa', 'InteriorDecor', False)
 
 # ---- volante redondo de três raios, com a coluna
 def steer():
-    M = Matrix.Translation((.625, .37, .785)) @ Matrix.Rotation(math.radians(22), 4, 'Y'); n = 56; bm = bmesh.new(); rings = []
+    M = Matrix.Translation((.588, .37, .785)) @ Matrix.Rotation(math.radians(22), 4, 'Y'); n = 56; bm = bmesh.new(); rings = []
     for k in range(n):
         a = 2 * math.pi * k / n; p = Vector((0, .178 * math.cos(a), .174 * math.sin(a))); q = Vector((0, p.y, p.z)).normalized()
         rings.append([bm.verts.new(M @ (p + q * .0135 * math.cos(t) + Vector((.0165 * math.sin(t), 0, 0)))) for t in [2 * math.pi * i / 10 for i in range(10)]])
@@ -200,7 +209,9 @@ def steer():
     plate([(-.046, -.062), (.046, -.062), (.070, -.02), (.072, .038), (.05, .052), (-.05, .052), (-.072, .038), (-.070, -.02)], -.014, .03)
     for q in (1, -1): plate([(q * .066, -.012), (q * .172, .004), (q * .172, .030), (q * .066, .036)], .002, .018); plate([(q * .078, -.004), (q * .118, .004), (q * .118, .028), (q * .078, .030)], -.003, .004, 'Gloss', 'Gloss', .002)
     plate([(-.026, -.055), (.026, -.055), (.018, -.168), (-.018, -.168)], .004, .018); plate([(-.012, -.075), (.012, -.075), (.009, -.155), (-.009, -.155)], .001, .005, 'Strip', 'Strip', .001)
-    a, b = M @ Vector((.02, 0, 0)), M @ Vector((.18, 0, 0)); rod(a, b, .10, .085, 'interior', 'interior')
+    C = []                                                                                 # coluna: caixa curta, do volante ao tablier
+    for t, w, h, dz in ((.022, .050, .038, 0), (.036, .064, .052, -.004), (.115, .066, .056, -.008), (.150, .056, .046, -.006), (.300, .052, .044, .010)): C.append([tuple(M @ Vector((t, w * math.copysign(abs(math.cos(a)) ** .5, math.cos(a)), dz + h * math.copysign(abs(math.sin(a)) ** .5, math.sin(a))))) for a in [2 * math.pi * k / 24 for k in range(24)]])
+    loft(C, 'interior', 'interior', ang=35)
 steer()
 # espelho de dentro e palas
 from model3_body import Zr

@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { INTER_LIGHT } from './floorfont.js';
+import { SCREENS } from './screens.js';
 
 const REFL_SHADER = {
   uniforms: {
@@ -216,7 +217,7 @@ export class CarScene {
     this._heatParts(box, mats);
     this._seatRims(mats);
     this._regions(box, mats);
-    this._ambInit(box, mats); this._applyWheels(); this._applyTrim(); this._applyAmbient();
+    this._ambInit(box, mats); this._tailWash(mats); this._screens(mats); this._applyWheels(); this._applyTrim(); this._applyAmbient();
     scene.add(car);
     const L = box.max.x - box.min.x, W = box.max.z - box.min.z, H = box.max.y - box.min.y;
     G.blob.scale.set(L * 1.25, W * 1.6, 1);
@@ -642,12 +643,17 @@ export class CarScene {
   _applyInterior() {
     const G = this.G; if (!G.mats || !G.box) return;
     if (G.mats['Seats']) {   // modelos preparados com os bancos à parte: basta mudar a cor
-      const white = this.state.interior !== 'black';
+      const white = this.state.interior !== 'black', wc = this.opts.lightSkin || 0xd8d5ce;   // opts.lightSkin: tom claro do modelo (Cinzento Zen no Model Y 2025+)
       // Seats: pele; SeatsInsert (só nos modelos nossos): tecido perfurado do meio, mate e um pouco mais escuro, com os furinhos desenhados
-      for (const [name, col, rough] of [['Seats', white ? 0xd8d5ce : 0x1b1b1d, white ? .55 : .5], ['SeatsInsert', white ? 0xc4c1b9 : 0x121214, .86]]) (G.mats[name] || []).forEach(o => {
+      for (const [name, col, rough] of [['Seats', white ? wc : 0x1b1b1d, white ? .55 : .5], ['SeatsInsert', white ? (this.opts.lightSkin ? new THREE.Color(wc).multiplyScalar(.86) : 0xc4c1b9) : 0x121214, .86]]) (G.mats[name] || []).forEach(o => {
         if (!o.userData.seatMat) { o.material = o.userData.seatMat = o.material.clone(); if (name === 'SeatsInsert') perforate(o.material); }
         o.material.color.set(col); o.material.roughness = rough; o.material.userData.heatBase = o.material.color.getHex(); o.material.userData.heatLit = true;
       });
+      // Pele: portas e consola da cor dos bancos (Model Y 2025+)
+      (G.mats['Pele'] || []).forEach(o => { o.material.color.set(white ? wc : 0x444345); });   // no preto, cinzento-escuro: mais escuro e os apoios de braço não se viam (Diogo, 26/12/2026)
+      // Painel: meio das portas (Model 3 2024+ e Model Y 2025+), da cor dos bancos ou em microcamurça escura; Tecido: faixa do tablier, clara ou escura (opts.cloth: [com o branco, com o preto])
+      (G.mats['Painel'] || []).forEach(o => { o.material.color.set(white ? wc : this.opts.panelDark || 0x3a3b3e); o.material.roughness = white ? .6 : .9; });
+      if (this.opts.cloth) (G.mats['Tecido'] || []).forEach(o => o.material.color.set(this.opts.cloth[white ? 0 : 1]));
       // régua do tablier e das portas (Model 3 2017–2023): madeira com o interior preto, branca com o branco
       (G.mats['Decor'] || []).forEach(o => o.material.color.set(white ? 0xdedcd6 : 0x8a6a4b));
       return;
@@ -676,6 +682,7 @@ export class CarScene {
   setWheels(id) { if (this.state.wheels === id) return; this.state.wheels = id; this._applyWheels(); }
   _applyWheels() {
     const G = this.G, ws = this.opts.wheelSets; if (!ws || !G.car || !G.mats) return;
+    if (G.screens) G.screens.need = true;
     const [set, face] = ws[this.state.wheels] || Object.values(ws)[0];
     G.car.traverse(o => { const m = /^Wheel_([a-z]+)_/.exec(o.name); if (m) o.visible = m[1] === set; });
     if (face) (G.mats['RimFace'] || []).forEach(o => { o.material.color.set(face); });
@@ -696,18 +703,70 @@ export class CarScene {
     // a linha das portas é direita; a do tablier acompanha a curva do para-brisas: x = x0 − k·z², y = y0 − q·z² (medidas na própria peça)
     const Z = Math.max(b.max.z, -b.min.z), v = new THREE.Vector3(), avg = (lo, hi) => { let n = 0, x = 0, y = 0; L.forEach(o => { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); const a = Math.abs(v.z) / Z; if (a >= lo && a <= hi) { n++; x += v.x; y += v.y; } } }); return n ? { x: x / n, y: y / n } : { x: b.max.x, y: (b.min.y + b.max.y) / 2 }; };
     const c0 = avg(0, .12), c1 = avg(.55, .65), dr = avg(.96, 1), zz = (.6 * Z) ** 2;
-    const U = this._amb = { uAmb: { value: new THREE.Color(0, 0, 0) }, uAmbP: { value: new THREE.Vector3(c0.x, dr.y, Z) }, uAmbK: { value: new THREE.Vector3((c0.x - c1.x) / zz, c0.y, (c0.y - c1.y) / zz) } };
+    const lv = q => { const S = (this.opts.ambDoors || []).slice(q, q + 2); let n = 0, y = 0; if (S.length) L.forEach(o => { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.x > S[0] && v.x < Math.min(S[1], .8) && Math.abs(v.z) > .7) { n++; y += v.y; } } }); return n ? y / n : dr.y; };   // altura da linha nas portas da frente (0) e nas de trás (2)
+    const U = this._amb = { uAmbL: { value: new THREE.Vector2(lv(0), lv(2)) }, uAmb: { value: new THREE.Color(0, 0, 0) }, uAmbP: { value: new THREE.Vector3(c0.x, dr.y, Z) }, uAmbK: { value: new THREE.Vector3((c0.x - c1.x) / zz, c0.y, (c0.y - c1.y) / zz) }, uAmbD: { value: new THREE.Vector4(...(this.opts.ambDoors || [-99, 99, -99, 99])) } };   // opts.ambDoors: de que x a que x há linha nas portas da frente e nas de trás
     const patched = new Set();
-    for (const n of ['interior', 'InteriorDecor', 'Strip']) (mats[n] || []).forEach(o => {
+    for (const n of ['interior', 'InteriorDecor', 'Strip', 'Pele', 'Tampa', 'Painel', 'Apoio']) (mats[n] || []).forEach(o => {
       const m = o.material; if (patched.has(m)) return; patched.add(m);
       m.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, U);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAmbW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAmbW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAmbW;\nuniform vec3 uAmb;\nuniform vec3 uAmbP;\nuniform vec3 uAmbK;')
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float z2 = vAmbW.z * vAmbW.z, xs = uAmbP.x - uAmbK.x * z2, d1 = length(vec2(vAmbW.x - xs, vAmbW.y - uAmbK.y + uAmbK.z * z2)), d2 = abs(vAmbW.y - uAmbP.y); float side = smoothstep(uAmbP.z - .26, uAmbP.z - .03, abs(vAmbW.z)) * (1.0 - smoothstep(xs - .05, xs + .03, vAmbW.x)); totalEmissiveRadiance += uAmb * (.21 * exp(-d1 / .022) + .015 * exp(-d1 / .10) + side * (.21 * exp(-d2 / .022) + .015 * exp(-d2 / .10)) + .035 * smoothstep(uAmbP.x - .6, uAmbP.x - .25, vAmbW.x) * exp(-abs(vAmbW.y - .36) / .1)); }');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAmbW;\nuniform vec3 uAmb;\nuniform vec3 uAmbP;\nuniform vec3 uAmbK;\nuniform vec4 uAmbD;\nuniform vec2 uAmbL;')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float z2 = vAmbW.z * vAmbW.z, xs = uAmbP.x - uAmbK.x * z2, d1 = length(vec2(vAmbW.x - xs, vAmbW.y - uAmbK.y + uAmbK.z * z2)), d2 = abs(vAmbW.y - (vAmbW.x < uAmbD.x - .2 ? uAmbL.y : uAmbL.x)); float side = smoothstep(uAmbP.z - .26, uAmbP.z - .03, abs(vAmbW.z)) * (1.0 - smoothstep(xs - .05, xs + .03, vAmbW.x)) * max(smoothstep(uAmbD.x - .04, uAmbD.x + .04, vAmbW.x) * (1.0 - smoothstep(uAmbD.y, uAmbD.y + .06, vAmbW.x)), smoothstep(uAmbD.z - .04, uAmbD.z + .04, vAmbW.x) * (1.0 - smoothstep(uAmbD.w, uAmbD.w + .06, vAmbW.x))); totalEmissiveRadiance += uAmb * (.21 * exp(-d1 / .022) + .015 * exp(-d1 / .10) + side * (.21 * exp(-d2 / .022) + .015 * exp(-d2 / .10)) + .035 * smoothstep(uAmbP.x - .6, uAmbP.x - .25, vAmbW.x) * exp(-abs(vAmbW.y - .36) / .1)); }');
       };
       m.customProgramCacheKey = () => 'gft-ambient'; m.needsUpdate = true;
     });
+  }
+  // Ecrãs ligados (pedido do Diogo, 26/12/2026): o do centro, o do condutor e o de trás, conforme o carro. As imagens são desenhadas por nós
+  // (screens.js) e o carro que lá aparece é uma fotografia do próprio modelo. Cada ecrã é um retângulo por cima do vidro dele: acha-se sozinho nas
+  // peças de material "Screen"; nos modelos em que não estão separadas vem em opts.screens: [tipo, [x, y] de baixo, [x, y] de cima, z esquerda, z direita, desvio de x por metro de z se estiver virado para o condutor]
+  _screens(mats) {
+    const L = [...(this.opts.screens || [])], v = new THREE.Vector3();
+    if (!this.opts.screens) for (const o of mats['Screen'] || []) {
+      const p = o.geometry.attributes.position, ix = o.geometry.index, V = [], key = new Map(), par = [], find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; }; if (!ix) continue;
+      for (let i = 0; i < p.count; i++) { V.push(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).toArray()); const k = V[i].map(a => a.toFixed(3)).join(); par.push(i); if (key.has(k)) par[i] = find(key.get(k)); else key.set(k, i); }
+      for (let i = 0; i < ix.count; i += 3) { const a = find(ix.getX(i)); par[find(ix.getX(i + 1))] = a; par[find(ix.getX(i + 2))] = a; }
+      const isl = new Map(); for (let i = 0; i < ix.count; i++) { const r = find(ix.getX(i)); (isl.get(r) || isl.set(r, []).get(r)).push(V[ix.getX(i)]); }
+      for (const P of isl.values()) {
+        const m = (j, f) => f(...P.map(q => q[j])), y0 = m(1, Math.min), y1 = m(1, Math.max), z0 = m(2, Math.min), z1 = m(2, Math.max), e = (y1 - y0) * .06, at = y => Math.min(...P.filter(q => Math.abs(q[1] - y) < e).map(q => q[0])); if (y1 - y0 < .05) continue;
+        const a = at(y0), b = at(y1), asp = (z1 - z0) / Math.hypot(y1 - y0, b - a); L.push([Math.abs(z0 + z1) > .2 ? 'cluster' : a < .1 ? 'rear' : asp < .9 ? 'portrait' : 'main', [a, y0], [b, y1], z0, z1]);
+      }
+    }
+    if (!L.length) return; const list = [];
+    for (let [kind, [xa, ya], [xb, yb], z0, z1, k = 0] of L) {
+      if (this.opts.screens && this.opts.rhd) { [z0, z1] = [-z1, -z0]; k = -k; }
+      const h = Math.hypot(xb - xa, yb - ya), n = [-(yb - ya) / h * .0022, (xb - xa) / h * .0022], W = z1 - z0, d = -(xb - xa) / 2 * k, g = new THREE.BufferGeometry();   // d: num ecrã inclinado e virado, os lados também se inclinam
+      g.setAttribute('position', new THREE.Float32BufferAttribute([[xa, ya, z0 - d], [xa, ya, z1 - d], [xb, yb, z1 + d], [xb, yb, z0 + d]].flatMap(([x, y, z]) => [x + n[0] + k * z, y + n[1], z]), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+      const c = document.createElement('canvas'), px = { main: 1024, portrait: 1024, cluster: 768, rear: 512 }[kind]; c.width = W > h ? px : Math.round(px * W / h); c.height = W > h ? Math.round(px * h / W) : px;
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.name = 'screen_' + kind; m.raycast = () => { }; this.scene.add(m); list.push({ kind, c, t, m });
+    }
+    this.G.screens = { list, need: true };
+  }
+  _drawScreens() {
+    const G = this.G, S = G.screens, r = this.renderer, cv = r.domElement, pr = r.getPixelRatio(); if (cv.width < 64 || cv.height < 64) return; S.need = false;
+    // fotografia do carro: desenha-se num canto da tela só com o carro e as luzes, copia-se logo, e o desenho normal vem por cima no mesmo instante
+    let car = null;
+    if (S.list.some(q => q.kind === 'main' || q.kind === 'cluster')) {
+      const w = Math.min(640, cv.width), h = Math.min(Math.round(w * .62), cv.height), cam = new THREE.PerspectiveCamera(16, w / h, .5, 60), keep = new Set([G.car, this.hemi, this.sun, this.sun.target]), off = this.scene.children.filter(o => o.visible && !keep.has(o)), old = r.getViewport(new THREE.Vector4());
+      cam.position.set(.70, .46, -.62).normalize().multiplyScalar(this.opts.length ? this.opts.length * 2.5 : 11.8).add(new THREE.Vector3(0, .62, 0)); cam.lookAt(0, .62, 0); cam.updateMatrixWorld(); off.forEach(o => { o.visible = false; });
+      r.setViewport(0, 0, w / pr, h / pr); r.setScissor(0, 0, w / pr, h / pr); r.setScissorTest(true); r.render(this.scene, cam); r.setScissorTest(false); r.setViewport(old); off.forEach(o => { o.visible = true; });
+      car = document.createElement('canvas'); car.width = w; car.height = h; car.getContext('2d').drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h);
+    }
+    for (const q of S.list) { const c = q.c.getContext('2d'); c.save(); c.clearRect(0, 0, q.c.width, q.c.height); SCREENS[q.kind](c, q.c.width, q.c.height, { dark: this.state.dark, rhd: this.opts.rhd, car }); c.restore(); q.t.needsUpdate = true; }
+    G.reflNeed = 3;
+  }
+
+  // Traseira do Model Y (2025+): o LED está escondido no teto da concha (material "Calha") e o que se vê é a luz vermelha que cai nela, mais forte
+  // em cima e a perder-se até ao cinzento em baixo. Está sempre acesa (Diogo, 26/12/2026); com as luzes a piscar fica mais forte
+  _tailWash(mats) {
+    const L = mats['Calha']; if (!L) return; const b = new THREE.Box3(); L.forEach(o => b.expandByObject(o));
+    const U = this._wash = { uWash: { value: .8 }, uWashB: { value: new THREE.Vector4(b.max.y, b.max.y - b.min.y, Math.max(b.max.z, -b.min.z), .055) } };   // teto, altura, ponta e raio do canto
+    L.forEach(o => { o.receiveShadow = false; const m = o.material = o.material.clone(); m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWash;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWash = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWash;\nuniform float uWash;\nuniform vec4 uWashB;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float qz = clamp(abs(vWash.z) - uWashB.z + uWashB.w, 0.0, uWashB.w), top = uWashB.x - uWashB.w + sqrt(max(0.0, uWashB.w * uWashB.w - qz * qz)), u = (top - vWash.y) / uWashB.y; float fall = pow(1.0 - smoothstep(.16, 1.04, u), 1.5), core = exp(-pow((u - .20) / .16, 2.0)), side = 1.0 - .75 * smoothstep(.35, 1.0, qz / uWashB.w); fall *= side; diffuseColor.rgb *= 1.0 - .82 * min(1.0, fall * 1.5); totalEmissiveRadiance += uWash * (vec3(.62, .002, .004) * fall * (.5 + .5 * smoothstep(-.02, .16, u)) + vec3(.34, .020, .002) * core * side); }');
+    }; m.customProgramCacheKey = () => 'gft-wash'; m.needsUpdate = true; });
   }
   _applyAmbient() {
     const L = this.G.mats && this.G.mats['Ambient']; if (!L || !this._amb) return;
@@ -719,6 +778,7 @@ export class CarScene {
 
   setPaint(p) { if (this.state.paint === p) return; this.state.paint = p; this._applyPaint(); }
   _applyPaint() {
+    if (this.G.screens) this.G.screens.need = true;
     if (!this.paintMat) return; const p = this.state.paint;
     this.paintMat.color.set(p.hex); this.paintMat.metalness = p.m; this.paintMat.roughness = p.r;
     // pintura brilhante: verniz espesso e reflexos nítidos das faixas de luz do estúdio
@@ -1195,7 +1255,7 @@ export class CarScene {
       if (cam.position.distanceTo(want) < 0.01) { G.homing = false; G.userAt = 0; }
     }
     c.update();
-    if (G.ready) { this._fx(now, (now - G.t0) / 1000); this._reflQuality(now); }
+    if (G.ready) { this._fx(now, (now - G.t0) / 1000); this._reflQuality(now); if (G.screens && G.screens.need) this._drawScreens(); }
     this.renderer.render(this.scene, cam);
     this.opts.onFrame && this.opts.onFrame();
   }
@@ -1274,7 +1334,7 @@ export class CarScene {
     const G = this.G, fx = G.fx, S = this.state; let head = 0, tail = 0;
     if (fx.flash) { const e = (now - fx.flash) / 1000; if (e > 2.7) fx.flash = 0; else head = tail = Math.max(0, Math.sin(e * Math.PI / .9)) ** .6; }
     if (fx.lock) { const e = (now - fx.lock) / 1000; if (e > .9) fx.lock = 0; else { const v = Math.max(0, Math.sin(e / .45 * Math.PI)); head = Math.max(head, v); tail = Math.max(tail, v); } }
-    this._setLights('HeadLight', head * 4); this._sentryLights(head, t); this._setLights('TailLight', tail * 5); this._setLights('RearLightBar', tail * 5);
+    this._setLights('HeadLight', head * 4); this._sentryLights(head, t); this._setLights('TailLight', tail * 5); if (this._wash) this._wash.uWash.value = .8 + tail * 1.6; this._setLights('RearLightBar', tail * 5);
     this.camera.getWorldDirection(this._camDir);
     const vis = n => THREE.MathUtils.clamp(-n.dot(this._camDir) * 2.2 + .2, 0, 1);
     G.glows.head.forEach((s, i) => s.material.opacity = head * .9 * vis(G.glows.headN[i]));

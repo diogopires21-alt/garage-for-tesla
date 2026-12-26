@@ -113,6 +113,7 @@
   "ed_ambient_light": "Show interior LEDs",
   "ed_ambient_light_help": "Only in the 3D car: you pick the colour in the Controls menu. It does not change the lights in the real car.",
   "int_white": "White",
+  "int_zen": "Zen Grey",
   "int_black": "Black",
   "ed_name": "Name (optional)",
   "ed_color": "Paint colour",

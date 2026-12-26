@@ -38,7 +38,7 @@ class GarageForTeslaCardEditor extends HTMLElement {
       { name: 'car_model', selector: { select: { mode: 'dropdown', options: Object.entries(MODELS).map(([k, m]) => ({ value: k, label: m.name })) } } },
       { type: 'grid', name: '', schema: [
         { name: 'color', selector: { select: { mode: 'dropdown', options: ((MODELS[this._config.car_model] || MODELS.model3_highland).colors || Object.keys(COLORS)).map(k => ({ value: k, label: t(h, k) })) } } },
-        { name: 'interior', selector: { select: { mode: 'dropdown', options: [{ value: 'white', label: t(h, 'int_white') }, { value: 'black', label: t(h, 'int_black') }] } } },
+        { name: 'interior', selector: { select: { mode: 'dropdown', options: [{ value: 'white', label: t(h, this._model().lightName || 'int_white') }, { value: 'black', label: t(h, 'int_black') }] } } },
         { name: 'theme', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: t(h, 'ed_auto') }, { value: 'light', label: t(h, 'ed_light') }, { value: 'dark', label: t(h, 'ed_dark') }] } } },
       ] },
       ...(this._model().wheels ? [{ name: 'wheels', selector: { select: { mode: 'dropdown', options: Object.entries(this._model().wheels).map(([k, label]) => ({ value: k, label: label.replace('{bare}', t(h, 'wheels_bare')).replace('{dark}', t(h, 'wheels_dark')) })) } } }] : []),

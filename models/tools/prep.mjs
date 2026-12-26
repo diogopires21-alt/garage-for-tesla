@@ -3,7 +3,7 @@
 //  - dá nomes fixos aos materiais que o cartão usa (Paint, Glass, Tyre, Rim, HeadLight, TailLight, RearLightBar, Seats)
 //  - separa peças que estão misturadas no mesmo material (faróis da frente, bancos)
 //  - comprime (meshopt) e tira o que não é usado
-// uso: node models/tools/prep.mjs <my_juniper|my_classic|ms_plaid|mx_2016> <entrada.glb> <saída.glb>
+// uso: node models/tools/prep.mjs <my_classic|ms_plaid|mx_2016> <entrada.glb> <saída.glb>
 import { NodeIO, getBounds, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsTransmission } from '@gltf-transform/extensions';
 import { dedup, prune, meshopt, weld, simplifyPrimitive } from '@gltf-transform/functions';
@@ -28,25 +28,10 @@ const inSteerMX = (lo, hi) => lo[0] > .57 && hi[0] < .63 && lo[1] > .5 && hi[1] 
 const inSeatMX = (lo, hi) => lo[0] > .11 && hi[0] < .605 && lo[1] > .28 && hi[1] < .87 && lo[2] > .18 && hi[2] < .82 && !(lo[2] > .38 && hi[2] < .62 && lo[0] > .44);   // a última condição tira a consola
 
 const CFG = {
-  my_juniper: {
-    rename: { Material_2125765635: 'Paint', glass_base: 'Glass', glass_roof_panorama: 'GlassRoof', glass_headlight222: 'GlassLamp',
-      Rubber_Rough: 'Tyre', Material_2125767099: 'Rim', front_white_light: 'HeadLight', back_red_Light: 'TailLight', material: 'RearLightBar' },
-    merge: { Rubber_Rough222: 'Tyre' },
-    seats: 'black_base',
-    tweak: {
-      Glass: { color: [.01, .02, .03, .35], m: .05, r: 0 }, GlassRoof: { color: [.01, .015, .02, .55], m: .05, r: 0 },
-      GlassLamp: { color: [.03, .03, .035, .3], m: .1, r: 0 },
-      HeadLight: { color: [.9, .9, .92, 1], m: .2, r: .2 }, TailLight: { color: [.3, 0, 0, 1], m: .5, r: .15 }, RearLightBar: { color: [.35, .02, .01, 1], m: .5, r: .15 },
-      Rim: { color: [.5, .51, .53, 1], m: .9, r: .28 }, Tyre: { color: [.06, .06, .06, 1], m: 0, r: .85 },
-      chrome: { m: 1, r: .15 }, mirror: { color: [.85, .85, .85, 1], m: 1, r: .05 },
-      black_reflection: { color: [.02, .02, .02, 1], m: .2, r: .15 }, black_base: { r: .5 }, black: { r: .4 }, red_plastic: { color: [.35, .02, .02, 1], m: .3, r: .2 },
-      Material_111: { m: .6, r: .4 }, black222: { m: .6, r: .35 }, 'black.002': { m: .5, r: .4 },
-    },
-  },
   my_classic: {   // Model Y 2020–2024 — "Tesla Model Y 2021" de 763468712 (Sketchfab, CC BY 4.0); todos os materiais vêm baços (met 0, rough .89)
     rename: { body: 'Paint', glass_body: 'Glass', glass_lights: 'GlassLamp', tires: 'Tyre', wheels: 'Rim', chrome_rear_lights: 'TailLight' },
     merge: { glass_front_lights: 'GlassLamp' },
-    split: [{ from: 'chrome', to: 'HeadLight', tri: f => f[0] > .88 && f[1] > .3 }, { from: 'Glass', to: 'GlassRoof', tri: f => f[1] > .9 }],   // faróis: o interior cromado vem no mesmo material que os outros cromados; tejadilho de vidro mais escuro, como no Juniper
+    split: [{ from: 'chrome', to: 'HeadLight', tri: f => f[0] > .88 && f[1] > .3 }, { from: 'Glass', to: 'GlassRoof', tri: f => f[1] > .9 }],   // faróis: o interior cromado vem no mesmo material que os outros cromados; tejadilho de vidro mais escuro
     seats: 'interior',
     tweak: {
       Glass: { color: [.01, .02, .03, .35], m: .05, r: 0 }, GlassRoof: { color: [.01, .015, .02, .55], m: .05, r: 0 }, GlassLamp: { color: [.03, .03, .035, .3], m: .1, r: 0 },

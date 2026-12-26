@@ -176,6 +176,7 @@ def build(sets=None):
                 for s in (1, -1):
                     c = o if (cx, s) == (WB, 1) else o.copy()
                     if c is not o: scn.collection.objects.link(c)
+                    if '_Caliper' in o.name and s < 0: c.data = o.data.copy(); c.data.transform(Matrix.Diagonal((-1, 1, 1, 1))); c.data.flip_normals()          # a pinça fica atrás do eixo nos dois lados do carro
                     c.location = (cx, s * Y0, TR); c.rotation_euler = (0, 0, 0 if s > 0 else math.pi); out.append(c)
         PARTS.clear()
     PARTS.update(keep); return out

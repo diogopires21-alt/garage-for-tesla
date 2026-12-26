@@ -113,6 +113,7 @@
   "ed_ambient_light": "Mostrar LEDs do interior",
   "ed_ambient_light_help": "Só no desenho do carro: a cor escolhe-se no menu Controlos e não muda as luzes do carro a sério.",
   "int_white": "Branco",
+  "int_zen": "Cinzento Zen",
   "int_black": "Preto",
   "ed_name": "Nome (opcional)",
   "ed_color": "Cor da pintura",

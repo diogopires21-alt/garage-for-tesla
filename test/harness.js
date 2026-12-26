@@ -403,6 +403,8 @@ if (demo) {
     const b = document.createElement('button'); b.textContent = t(hass, 'close'); b.style.cssText = `width:100%;height:44px;border:0;border-radius:10px;font:600 15px inherit;font-family:inherit;background:${C.fg};color:${C.bg};cursor:pointer`; b.onclick = () => o.remove(); p.appendChild(b);
     o.appendChild(p); document.body.appendChild(o);
   });
+  // no Model Y (2025+) o interior claro chama-se Cinzento Zen, como no editor
+  const intOpt = () => { const o = demo.querySelector('#dInt option'), n = MODELS[C.model].lightName; o.dataset.w ||= o.textContent; o.textContent = n ? t(hass, n) : o.dataset.w; };
   const C = { model: MODEL, theme: 'dark', color: 'pearl_white', interior: 'white', ds: q.get('ds') || 'lhd', chg: 'off', wc: 'plugged', mobile: false };
   // textos da barra do simulador
   const BAR = {
@@ -450,6 +452,7 @@ if (demo) {
     <label><input type="checkbox" id="dEd"> ${L.ed}</label>`;
     // repõe o que estava escolhido
     const $ = id => demo.querySelector('#' + id);
+    intOpt();
     $('dLang').value = lang(hass); $('dUnits').value = IMP ? 'imperial' : 'metric';$('dModel').value = C.model; $('dTheme').value = C.theme; $('dInt').value = C.interior; $('dDs').value = C.ds;
     $('dChg').value = C.chg; $('dWc').value = C.wc; $('dIntg').value = INTEG;
     $('dTw').checked = !!C.tw; $('dDoor').checked = !!C.door; $('dPres').checked = !!C.pres; $('dUnl').checked = !!C.unl; $('dMob').checked = !!C.mobile; $('dEd').checked = !!C.ed;
@@ -502,6 +505,7 @@ if (demo) {
         el.disabled = true; C.model = v;
         if (!MODELS[C.model].colors.includes(C.color)) C.color = MODELS[C.model].colors[0];
         demo.querySelector('#dColor').innerHTML = colOpts();
+        intOpt();
         extra = await glbFor(C.model); el.disabled = false; break;
       case 'dUnits': IMP = v === 'imperial'; break;
       case 'dTheme': C.theme = v; break;

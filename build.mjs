@@ -24,7 +24,7 @@ const define = { __GFT_TRANSLATIONS__: JSON.stringify(translations) };
 await build({ define, entryPoints: ['src/card.js'], bundle: true, format: 'esm', minify: true, target: 'es2021', outfile: 'dist/garage-for-tesla-card.js', legalComments: 'eof' });
 copyFileSync('src/model3.glb', 'dist/garage-for-tesla-model3-2024.glb');
 copyFileSync('src/model3_classic.glb', 'dist/garage-for-tesla-model3-2017.glb');
-copyFileSync('src/modely_juniper.glb', 'dist/garage-for-tesla-modely-juniper.glb');
+copyFileSync('src/modely_juniper.glb', 'dist/garage-for-tesla-modely-2025.glb');
 copyFileSync('src/modely_classic.glb', 'dist/garage-for-tesla-modely-classic.glb');
 copyFileSync('src/models_palladium.glb', 'dist/garage-for-tesla-models-palladium.glb');
 copyFileSync('src/modelx_classic.glb', 'dist/garage-for-tesla-modelx-classic.glb');

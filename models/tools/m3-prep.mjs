@@ -5,7 +5,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, weld, meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 
-const [inFile, outFile, title] = process.argv.slice(2);
+const [inFile, outFile, title, extra] = process.argv.slice(2);   // extra: desvios próprios de um modelo, ex.: '{"Cladding":0.0005}'
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MeshoptSimplifier.ready; MeshoptSimplifier.useExperimentalFeatures = true;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(inFile);
@@ -35,7 +35,7 @@ for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitiv
   N.setArray(A);
 }
 await doc.transform(weld());
-const ERR = { Under: .002, Gap: .0010, Plastic: .0002, RimBarrel: .002, interior: .0006, Gloss: .0010, Glass: .0007, GlassRoof: .0007, Lens: .0005, Lamp: .0010, Cladding: .0012, Seats: .0012, Friso: .0008, Ceu: .0010, SeatsInsert: .0012, Tyre: .0006, Paint: .0002, default: .00035 };   // desvio máximo, em metros
+const ERR = { Under: .002, Gap: .0010, Plastic: .0002, RimBarrel: .002, interior: .0006, Gloss: .0010, Glass: .0007, GlassRoof: .0007, Lens: .0005, Lamp: .0010, Cladding: .0012, Seats: .0012, Friso: .0008, Ceu: .0010, SeatsInsert: .0012, Tyre: .0006, Paint: .0002, default: .00035, ...JSON.parse(extra || '{}') };   // desvio máximo, em metros
 let a = 0, b = 0; const T = {};
 for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitives()) {
   const ix = p.getIndices(), pos = new Float32Array(p.getAttribute('POSITION').getArray()), nor = new Float32Array(p.getAttribute('NORMAL').getArray()), I = new Uint32Array(ix.getArray()), n = p.getMaterial().getName(), e = ERR[n] || ERR.default, w = (/^(Under|RimBarrel|Gap)$/.test(n) ? 0 : /^(interior|Ceu)$/.test(n) ? .001 : /Seats|Tyre/.test(n) ? .003 : /Paint/.test(n) ? .05 : /Plastic|Clear|TailLight/.test(n) ? .05 : /Gloss|Cladding|Gap|Rim|Lamp|Lens|Friso/.test(n) ? .0015 : .006) / MeshoptSimplifier.getScale(pos, 3);   // w: quanto pesa uma normal torta

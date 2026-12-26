@@ -96,12 +96,12 @@ export const ACTION_KEYS = Object.keys(SLOTS).filter(k => SLOTS[k].kind === 'act
 // paint = nome do material da pintura no .glb; length = comprimento real em metros
 export const MODELS = {
   model3_highland: {
-    name: 'Model 3 (2024+)', file: 'garage-for-tesla-model3-2024.glb?v=2', paint: 'Paint', length: 4.702,
+    name: 'Model 3 (2024+)', file: 'garage-for-tesla-model3-2024.glb?v=3', paint: 'Paint', length: 4.702,
     colors: ['pearl_white', 'stealth_grey', 'quicksilver', 'diamond_black', 'solid_black', 'ultra_red', 'deep_blue', 'marine_blue'],
     // modelo nosso, desenhado de raiz (models/tools/model3.py), no lugar do de terceiros que houve até à v1.18.2. O nome do ficheiro mudou
     // de propósito: com o mesmo nome, o browser podia continuar a usar o antigo guardado (quando se corrige um .glb já publicado, subir o ?v= pela mesma razão): as peças da chapa já trazem a zona no nome (Paint_frunk, Paint_frontL…)
     scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .42,
-      anchors: { trunk: [.045, .735, .5], port: [.088, .61, .115] }, wcPortMat: 'RedLens',   // porta de carga: na ponta lateral do farolim esquerdo (peça escura com o refletor)
+      anchors: { trunk: [.045, .735, .5], port: [.088, .61, .115] }, cloth: [0xaaa6a2, 0x3a3a3d], wcPortMat: 'RedLens',   // porta de carga: na ponta lateral do farolim esquerdo (peça escura com o refletor)
       wheelSets: { photon: ['photon'], photon_bare: ['photonbare'], prismata: ['prismata'], nova: ['nova', '#d3d6da'], nova_dark: ['nova', '#7c7f85'], warp: ['warp'] } },
     // jantes e tampões vendidos com o Model 3 (2024+); o primeiro é o que aparece se não se escolher nenhum. ambient: tem LEDs no interior
     wheels: { photon: 'Photon 18″ (Premium)', photon_bare: 'Photon 18″, {bare}', prismata: 'Prismata 18″ (Standard)', nova: 'Nova 19″ (Premium)', nova_dark: 'Dark Nova 19″ (Premium)', warp: 'Warp 20″ (Performance)' }, ambient: true,
@@ -110,7 +110,7 @@ export const MODELS = {
   // modelo nosso, desenhado de raiz (models/tools/model3c.py), no lugar do de terceiros que houve até à v1.19.0. O nome do ficheiro mudou de
   // propósito, como no Model 3 (2024+); a chave é a mesma, para ninguém ter de mudar a configuração
   model3_classic: {
-    name: 'Model 3 (2017–2023)', file: 'garage-for-tesla-model3-2017.glb', paint: 'Paint', length: 4.694,
+    name: 'Model 3 (2017–2023)', file: 'garage-for-tesla-model3-2017.glb?v=2', paint: 'Paint', length: 4.694,
     colors: ['pearl_white', 'midnight_silver', 'silver_metallic', 'solid_black', 'deep_blue', 'red_multicoat'],
     scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .42,
       anchors: { trunk: [.045, .735, .5], port: [.092, .61, .108] }, wcPortMat: 'RedLens',
@@ -119,19 +119,22 @@ export const MODELS = {
     wheels: { aero21: 'Aero 18″ (2021–2023)', aero: 'Aero 18″ (2017–2020)', aero_bare: 'Aero 18″, {bare}', sport21: 'Sport 19″ (2021–2023)', sport: 'Sport 19″ (2017–2020)', uber: 'Überturbine 20″ (Performance 2021–2023)', perf: 'Performance 20″ (2018–2020)', perf_dark: 'Performance 20″ (2018–2020), {dark}' }, trims: ['black', 'chrome'],
     credit: { title: 'Model 3 (2017–2023)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'MIT', licenseUrl: 'https://github.com/diogopires21-alt/garage-for-tesla/blob/main/LICENSE' },
   },
+  // modelo nosso, desenhado de raiz (models/tools/modely.py), no lugar do de terceiros que houve até à v1.20.0; ficheiro com nome novo, pela mesma razão do Model 3
   modely_juniper: {
-    name: 'Model Y (2025+)', file: 'garage-for-tesla-modely-juniper.glb', paint: 'Paint', length: 4.797,
+    name: 'Model Y (2025+)', file: 'garage-for-tesla-modely-2025.glb', paint: 'Paint', length: 4.790,
     colors: ['pearl_white', 'stealth_grey', 'quicksilver', 'diamond_black', 'solid_black', 'ultra_red', 'glacier_blue', 'deep_blue', 'marine_blue', 'frost_blue', 'coastal_blue'],
-    // no Model Y a carroçaria vem em muitas peças pequenas (portas ~250 vértices); o capô escolhe-se acima de meia altura (o para-choques é maior)
-    // wcPortMat: a parte lateral do farolim é a lente "GlassLamp" (o TailLight é só uma faixa); sem isto a pega ia para a esquina (Diogo, 27/11/2026)
-    scene: { trimName: null, regions: { door: [.22, .45, .72], frunkX: .72, trunkX: .17, doorMin: 150, hoodY: .5 }, steer: { mat: 'black_base' }, seatSplit: .41, wcPortMat: 'GlassLamp' },   // assento de trás chega a .38: com o corte normal (.37) aquecia com os da frente
-    credit: { title: '2025 Tesla Model Y', author: 'BloxBloger', url: 'https://sketchfab.com/3d-models/2025-tesla-model-y-619601e7800d418da5922c4fa7833f74', license: 'CC BY-NC 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc/4.0/', nc: true },
+    scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .42,
+      anchors: { trunk: [.045, .74, .5], port: [.098, .645, .125] }, wcPortMat: 'RedLens', lightSkin: 0xd0cac4, cloth: [0x968c83, 0x3c3c40], panelDark: 0x4d4a47, ambDoors: [.17, 9, -.75, -.36],
+      wheelSets: { crossflow: ['crossflow'], helix: ['helix', '#b9bcc1'], helix_dark: ['helix', '#55585d'], arachnid: ['arachnid', '#5d5f64'], aperture: ['aperture'] } },
+    // jantes e tampões vendidos com este modelo; o primeiro é o que aparece se não se escolher nenhum
+    wheels: { crossflow: 'Crossflow 19″ (Premium)', helix: 'Helix 2.0 20″ (Premium)', helix_dark: 'Helix 2.0 20″ (Premium), {dark}', arachnid: 'Arachnid 2.0 21″ (Performance)', aperture: 'Aperture 18″ (Standard)' }, ambient: true, lightName: 'int_zen',   // nome do interior claro neste modelo
+    credit: { title: 'Model Y (2025+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'MIT', licenseUrl: 'https://github.com/diogopires21-alt/garage-for-tesla/blob/main/LICENSE' },
   },
   modely_classic: {
     name: 'Model Y (2020–2024)', file: 'garage-for-tesla-modely-classic.glb', paint: 'Paint', length: 4.751,
     // Midnight Cherry Red e Quicksilver: só os feitos em Berlim (Europa); Stealth Grey e Ultra Red: a partir de 2023/24
     colors: ['pearl_white', 'midnight_silver', 'stealth_grey', 'quicksilver', 'solid_black', 'deep_blue', 'red_multicoat', 'ultra_red', 'midnight_cherry'],
-    scene: { sentryFloor: true, headSkip: .15, trimName: null, regions: { door: [.22, .45, .72], frunkX: .72, trunkX: .17, doorMin: 150, hoodY: .5, frunkBox: [.76, .97, .58, 1, .15, .85] }, steer: { mat: 'interior' }, seatSplit: .41 },   // idem Juniper
+    scene: { sentryFloor: true, headSkip: .15, trimName: null, regions: { door: [.22, .45, .72], frunkX: .72, trunkX: .17, doorMin: 150, hoodY: .5, frunkBox: [.76, .97, .58, 1, .15, .85] }, steer: { mat: 'interior' }, seatSplit: .41 },   // assento de trás chega a .38: com o corte normal (.37) aquecia com os da frente
     credit: { title: 'Tesla Model Y 2021', author: '763468712', url: 'https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },
   },
   models_palladium: {
@@ -139,7 +142,8 @@ export const MODELS = {
     // Red Multi-Coat até 2023, Ultra Red e Stealth Grey desde 2023, Lunar Silver desde 2024, Frost Blue desde 2025 (códigos no manual de reparação da Tesla, 2021+ Model S)
     colors: ['pearl_white', 'midnight_silver', 'stealth_grey', 'lunar_silver', 'solid_black', 'deep_blue', 'frost_blue', 'red_multicoat', 'ultra_red'],
     // portas: ilhas próprias na carroçaria (medidas no modelo); capô acima de meia altura (o para-choques é maior e chega a .72)
-    scene: { sentryFloor: true, trimName: null, regions: { door: [.24, .455, .69], frunkX: .72, trunkX: .17, doorMin: 150, hoodY: .5, doorSplit: 'mesh' }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .41 },
+    scene: { screens: [['main', [.5478, .794], [.5975, 1.028], -.191, .191], ['cluster', [.6615, .908], [.6545, .994], -.532, -.228], ['rear', [-.2545, .566], [-.1985, .668], -.096, .096]],   // medidos no modelo (não são peças à parte)
+      sentryFloor: true, trimName: null, regions: { door: [.24, .455, .69], frunkX: .72, trunkX: .17, doorMin: 150, hoodY: .5, doorSplit: 'mesh' }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .41 },
     credit: { title: 'Tesla Model S Plaid', author: 'Lals', url: 'https://sketchfab.com/3d-models/tesla-model-s-plaid-9de8855fae324e6cbbb83c9b5288c961', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },
   },
   modelx_classic: {
@@ -147,7 +151,8 @@ export const MODELS = {
     // cores: manual de reparação da Tesla "2015-2020 Model X"; Titanium só 2016–2017
     colors: ['pearl_white', 'midnight_silver', 'silver_metallic', 'titanium', 'solid_black', 'obsidian_black', 'deep_blue', 'red_multicoat'],
     // doorTop: a faixa do tejadilho por cima da porta de trás faz parte da porta falcão; seatMin: a terceira fila não aquece
-    scene: { trimName: null, regions: { door: [.21, .46, .71], frunkX: .72, trunkX: .17, doorMin: 100, hoodY: .5, doorTop: [.2, .46, .85] }, steer: { mat: 'Wheel', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .41, seatMin: .28, seatWhole: true, anchors: { port: [.095, .57, .105], trunk: [.035, .765, .5] }, wcPortMat: 'GlassTail', headGlow: [.925, .495, .18] },
+    scene: { screens: [['portrait', [.5455, .793], [.7040, 1.109], -.111, .112, -.168], ['cluster', [.7225, 1.005], [.7625, 1.106], -.512, -.240]],   // o do centro está um pouco virado para o condutor
+      trimName: null, regions: { door: [.21, .46, .71], frunkX: .72, trunkX: .17, doorMin: 100, hoodY: .5, doorTop: [.2, .46, .85] }, steer: { mat: 'Wheel', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .41, seatMin: .28, seatWhole: true, anchors: { port: [.095, .57, .105], trunk: [.035, .765, .5] }, wcPortMat: 'GlassTail', headGlow: [.925, .495, .18] },
     credit: { title: 'TESLA MODEL X (Part 1)', author: 'Number1FanGuy98', url: 'https://sketchfab.com/3d-models/tesla-model-x-part-1-b69c8d8f607e4822b93eaf277bd36588', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },
   },
   cybertruck: {
