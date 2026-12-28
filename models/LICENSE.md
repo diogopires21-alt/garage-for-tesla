@@ -21,12 +21,13 @@ For anything else, ask first by opening an issue in the repository.
 | Model 3 (2024+) | `src/model3.glb`, `dist/garage-for-tesla-model3-2024.glb`, `mock/car-model.js` |
 | Model 3 (2017–2023) | `src/model3_classic.glb`, `dist/garage-for-tesla-model3-2017.glb`, `mock/car-model-model3_classic.js` |
 | Model Y (2025+) | `src/modely_juniper.glb`, `dist/garage-for-tesla-modely-2025.glb`, `mock/car-model-modely_juniper.js` |
+| Model Y (2020–2024) | `src/modely_classic.glb`, `dist/garage-for-tesla-modely-2020.glb`, `mock/car-model-modely_classic.js` |
 | Cybertruck | `src/cybertruck.glb`, `dist/garage-for-tesla-cybertruck.glb`, `mock/car-model-cybertruck.js` |
 | Wall Connector and pedestal | `src/wallconnector.glb`, `dist/garage-for-tesla-wallconnector.glb`, `mock/wc-model.js` |
 | Supercharger V4 | `src/supercharger.glb`, `dist/garage-for-tesla-supercharger.glb`, `mock/sc-model.js` |
 
 It also covers the files that draw these models, in `models/tools/`: `kit.py`, `surf.py`, `lettering.py`, `cybertruck.py`,
-`model3*.py`, `modely*.py`, `modely_tab.json`, `wallconnector*.py` and `supercharger.py`.
+`model3*.py`, `modely*.py`, `modely_tab.json`, `modelyc_tab.json`, `wallconnector*.py` and `supercharger.py`.
 
 It applies to these files as they are in this repository from the commit that added this page on.
 

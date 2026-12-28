@@ -6,11 +6,6 @@ The 3D models made for this card are not here: they are under CC BY-NC-ND 4.0, s
 
 ## 3D car models (`dist/*.glb`)
 
-- `dist/garage-for-tesla-modely-classic.glb`: "Tesla Model Y 2021" by 763468712
-  (https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970),
-  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Also modified: holes in
-  the paint filled, inward-facing panels flipped, glass made see-through, a centre
-  screen added and the mesh simplified.
 - `dist/garage-for-tesla-models-palladium.glb`: "Tesla Model S Plaid" by Lals
   (https://sketchfab.com/3d-models/tesla-model-s-plaid-9de8855fae324e6cbbb83c9b5288c961),
   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Also modified: the parts (all

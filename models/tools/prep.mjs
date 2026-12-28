@@ -3,7 +3,7 @@
 //  - dá nomes fixos aos materiais que o cartão usa (Paint, Glass, Tyre, Rim, HeadLight, TailLight, RearLightBar, Seats)
 //  - separa peças que estão misturadas no mesmo material (faróis da frente, bancos)
 //  - comprime (meshopt) e tira o que não é usado
-// uso: node models/tools/prep.mjs <my_classic|ms_plaid|mx_2016> <entrada.glb> <saída.glb>
+// uso: node models/tools/prep.mjs <ms_plaid|mx_2016> <entrada.glb> <saída.glb>
 import { NodeIO, getBounds, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsTransmission } from '@gltf-transform/extensions';
 import { dedup, prune, meshopt, weld, simplifyPrimitive } from '@gltf-transform/functions';
@@ -28,21 +28,6 @@ const inSteerMX = (lo, hi) => lo[0] > .57 && hi[0] < .63 && lo[1] > .5 && hi[1] 
 const inSeatMX = (lo, hi) => lo[0] > .11 && hi[0] < .605 && lo[1] > .28 && hi[1] < .87 && lo[2] > .18 && hi[2] < .82 && !(lo[2] > .38 && hi[2] < .62 && lo[0] > .44);   // a última condição tira a consola
 
 const CFG = {
-  my_classic: {   // Model Y 2020–2024 — "Tesla Model Y 2021" de 763468712 (Sketchfab, CC BY 4.0); todos os materiais vêm baços (met 0, rough .89)
-    rename: { body: 'Paint', glass_body: 'Glass', glass_lights: 'GlassLamp', tires: 'Tyre', wheels: 'Rim', chrome_rear_lights: 'TailLight' },
-    merge: { glass_front_lights: 'GlassLamp' },
-    split: [{ from: 'chrome', to: 'HeadLight', tri: f => f[0] > .88 && f[1] > .3 }, { from: 'Glass', to: 'GlassRoof', tri: f => f[1] > .9 }],   // faróis: o interior cromado vem no mesmo material que os outros cromados; tejadilho de vidro mais escuro
-    seats: 'interior',
-    tweak: {
-      Glass: { color: [.01, .02, .03, .35], m: .05, r: 0 }, GlassRoof: { color: [.01, .015, .02, .55], m: .05, r: 0 }, GlassLamp: { color: [.03, .03, .035, .3], m: .1, r: 0 },
-      HeadLight: { color: [.9, .9, .92, 1], m: .2, r: .2 }, TailLight: { color: [.3, 0, 0, 1], m: .5, r: .15 },
-      Rim: { color: [.42, .43, .45, 1], m: .9, r: .3 }, Tyre: { color: [.06, .06, .06, 1], m: 0, r: .85 },
-      chrome: { color: [.8, .8, .8, 1], m: 1, r: .15 }, chrome_dark: { m: .8, r: .25 }, chrome_rear_2: { color: [.85, .85, .85, 1], m: .6, r: .15 },
-      metal: { color: [.03, .03, .03, 1], m: .3, r: .35 },   // contorno das janelas: preto (a maioria dos Model Y já vinha sem cromados)
-      alum: { m: .7, r: .35 }, calipers: { color: [.12, .12, .13, 1], m: .5, r: .4 }, calipers2: { m: .5, r: .4 }, brakedsk: { color: [.25, .25, .26, 1], m: .8, r: .4 },
-      black: { r: .45 }, black2: { m: .2, r: .2 }, fenders: { r: .5 }, interior: { color: [.03, .03, .03, 1], r: .55 },
-    },
-  },
   ms_plaid: {   // Model S (2021+) — "Tesla Model S Plaid" de Lals (Sketchfab, CC BY 4.0); vem todo branco e com peças misturadas nos materiais → separa por ilhas (assign)
     rot: [0, 1, 0, 0],   // vem com a frente para −X: roda 180°
     // chapa: alisa as ondulações (fair) e recalcula as normais; FAIR=0 → normais originais (as normais suaves com smoothIter punham manchas no para-choques)

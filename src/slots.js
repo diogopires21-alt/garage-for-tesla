@@ -130,12 +130,17 @@ export const MODELS = {
     wheels: { crossflow: 'Crossflow 19″ (Premium)', helix: 'Helix 2.0 20″ (Premium)', helix_dark: 'Helix 2.0 20″ (Premium), {dark}', arachnid: 'Arachnid 2.0 21″ (Performance)', aperture: 'Aperture 18″ (Standard)' }, ambient: true, lightName: 'int_zen',   // nome do interior claro neste modelo
     credit: { title: 'Model Y (2025+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
+  // modelo nosso, desenhado de raiz (models/tools/modelyc.py); no lugar do de terceiros desde 28/12/2026
+  // Midnight Cherry Red e Quicksilver: só os feitos em Berlim (Europa); Stealth Grey e Ultra Red: a partir de 2023/24
   modely_classic: {
-    name: 'Model Y (2020–2024)', file: 'garage-for-tesla-modely-classic.glb', paint: 'Paint', length: 4.751,
-    // Midnight Cherry Red e Quicksilver: só os feitos em Berlim (Europa); Stealth Grey e Ultra Red: a partir de 2023/24
+    name: 'Model Y (2020–2024)', file: 'garage-for-tesla-modely-2020.glb', paint: 'Paint', length: 4.751,
     colors: ['pearl_white', 'midnight_silver', 'stealth_grey', 'quicksilver', 'solid_black', 'deep_blue', 'red_multicoat', 'ultra_red', 'midnight_cherry'],
-    scene: { sentryFloor: true, headSkip: .15, trimName: null, regions: { door: [.22, .45, .72], frunkX: .72, trunkX: .17, doorMin: 150, hoodY: .5, frunkBox: [.76, .97, .58, 1, .15, .85] }, steer: { mat: 'interior' }, seatSplit: .41 },   // assento de trás chega a .38: com o corte normal (.37) aquecia com os da frente
-    credit: { title: 'Tesla Model Y 2021', author: '763468712', url: 'https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },
+    scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .42,
+      anchors: { trunk: [.045, .74, .5], port: [.098, .645, .125] }, wcPortMat: 'RedLens',
+      wheelSets: { gemini: ['gemini', '#b9bcc1'], gemini_dark: ['gemini', '#5f6267'], gemini_bare: ['geminibare', '#8f9297'], induction: ['induction', '#4e5054'], uber: ['uberturbine', '#66666c'] } },
+    // jantes vendidas com este modelo; o primeiro é o que aparece se não se escolher nenhum
+    wheels: { gemini: 'Gemini 19″', gemini_dark: 'Gemini 19″, {dark}', gemini_bare: 'Gemini 19″, {bare}', induction: 'Induction 20″', uber: 'Überturbine 21″ (Performance)' },
+    credit: { title: 'Model Y (2020–2024)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   models_palladium: {
     name: 'Model S (2021+)', file: 'garage-for-tesla-models-palladium.glb', paint: 'Paint', length: 5.021,

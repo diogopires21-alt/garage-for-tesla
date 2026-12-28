@@ -206,8 +206,6 @@ export class CarScene {
       const g2 = g.clone(); g2.setIndex(B); const m = new THREE.Mesh(g2, o.material); m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.castShadow = true; m.receiveShadow = true; o.parent.add(m); m.updateMatrixWorld(true);
       const g1 = g.clone(); g1.setIndex(A); o.geometry = g1; each(m);
     } };
-    // opts.headSkip: no Model Y 2020–2024 o símbolo do capô é do mesmo material dos faróis; não acende com eles
-    if (this.opts.headSkip) headSplit(c => Math.abs(c.z) < this.opts.headSkip, m => (mats['HeadLightSkip'] ||= []).push(m));
     // opts.sentryAbove (Cybertruck): na Sentinela só pulsa a barra de cima; os faróis de baixo dessa altura (fração do carro) ficam apagados (Diogo, 23/12/2026)
     if (this.opts.sentryAbove) headSplit(c => (c.y - box.min.y) / (box.max.y - box.min.y) < this.opts.sentryAbove, m => { m.userData.noSentry = true; mats['HeadLight'].push(m); });
     lightMat('HeadLight', 0xfff4dc); lightMat('TailLight', 0xff2020); lightMat('RearLightBar', 0xff2a1a);
