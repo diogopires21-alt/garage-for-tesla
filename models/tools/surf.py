@@ -124,3 +124,13 @@ def poly(L, ax=(0, 2), grow=0.):
 def rim(M):
     """arestas do contorno da peça, com o sentido da malha"""
     T = M.F; e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); k = np.sort(e, 1); _, inv, c = np.unique(k, axis=0, return_inverse=True, return_counts=True); return e[c[inv.ravel()] == 1]
+# ---- alisar tabelas medidas: cada valor tem 2 a 5 mm de erro; a chapa passa o mais perto possível deles com a curvatura a mudar devagar
+def passo(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * t * (t * (6 * t - 15) + 10)          # como step, sem degraus na curvatura
+def _dif(x, o=3):
+    x = np.asarray(x, float); M, n = np.eye(len(x)), len(x)
+    for k in range(1, o + 1): M = np.diff(M, axis=0) / ((x[k:] - x[:-k]) / k)[:, None]
+    return M * np.sqrt((x[o:] - x[:-o]) / o * n / np.ptp(x))[:, None]
+def liso1(x, v, L, w=1.):
+    D = _dif(x) * L ** 3; W = np.diag(np.ones(len(x)) * w); return np.linalg.solve(W + D.T @ D, W @ np.asarray(v, float))
+def liso2(x, y, T, Lx, Ly, w=1.):
+    T = np.asarray(T, float); a, c = T.shape; Dx, Dy = np.kron(_dif(x) * Lx ** 3, np.eye(c)), np.kron(np.eye(a), _dif(y) * Ly ** 3); w = np.ravel(np.ones((a, c)) * w); return np.linalg.solve(np.diag(w) + Dx.T @ Dx + Dy.T @ Dy, w * T.ravel()).reshape(a, c)          # w: peso de cada valor

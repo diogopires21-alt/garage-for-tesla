@@ -4,23 +4,18 @@ The MIT licence in [`LICENSE`](../LICENSE) covers the code of this project. The 
 
 The 3D models made for this card are not here: they are under CC BY-NC-ND 4.0, see [models/LICENSE.md](../models/LICENSE.md).
 
-## 3D car models (`dist/*.glb`)
+## 3D car model
 
-- `dist/garage-for-tesla-models-palladium.glb`: "Tesla Model S Plaid" by Lals
-  (https://sketchfab.com/3d-models/tesla-model-s-plaid-9de8855fae324e6cbbb83c9b5288c961),
-  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Also modified: the parts (all
-  in one colour in the original) sorted into paint, glass, lights, wheels, seats and trim,
-  glass made see-through and the paint normals smoothed.
 - `dist/garage-for-tesla-modelx-classic.glb`: "TESLA MODEL X (Part 1)" by Number1FanGuy98
   (https://sketchfab.com/3d-models/tesla-model-x-part-1-b69c8d8f607e4822b93eaf277bd36588),
   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Also modified: new materials and
   colours (all in black in the original), hidden duplicate faces removed and the mesh simplified.
 
-All were compressed (meshopt/WebP), rotated, and had materials renamed or split
+It was compressed (meshopt/WebP), rotated, and had materials renamed or split
 (lights, seats); the paint and seat colours are changed at runtime.
 
-The same files are kept, before the build, in `src/*.glb` and `models/src/` (and, encoded, in
-`mock/car-model*.js`), under the same licences.
+The same file is kept, before the build, in `src/modelx_classic.glb` (and, encoded, in
+`mock/car-model-modelx_classic.js`), under the same licence.
 
 ## Font
 

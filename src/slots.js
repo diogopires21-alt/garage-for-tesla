@@ -121,7 +121,7 @@ export const MODELS = {
   },
   // modelo nosso, desenhado de raiz (models/tools/modely.py), no lugar do de terceiros que houve até à v1.20.0; ficheiro com nome novo, pela mesma razão do Model 3
   modely_juniper: {
-    name: 'Model Y (2025+)', file: 'garage-for-tesla-modely-2025.glb', paint: 'Paint', length: 4.790,
+    name: 'Model Y (2025+)', file: 'garage-for-tesla-modely-2025.glb?v=2', paint: 'Paint', length: 4.790,
     colors: ['pearl_white', 'stealth_grey', 'quicksilver', 'diamond_black', 'solid_black', 'ultra_red', 'glacier_blue', 'deep_blue', 'marine_blue', 'frost_blue', 'coastal_blue'],
     scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .42,
       anchors: { trunk: [.045, .74, .5], port: [.098, .645, .125] }, wcPortMat: 'RedLens', lightSkin: 0xd0cac4, cloth: [0x968c83, 0x3c3c40], panelDark: 0x4d4a47, ambDoors: [.17, 9, -.75, -.36],
@@ -133,7 +133,7 @@ export const MODELS = {
   // modelo nosso, desenhado de raiz (models/tools/modelyc.py); no lugar do de terceiros desde 28/12/2026
   // Midnight Cherry Red e Quicksilver: só os feitos em Berlim (Europa); Stealth Grey e Ultra Red: a partir de 2023/24
   modely_classic: {
-    name: 'Model Y (2020–2024)', file: 'garage-for-tesla-modely-2020.glb', paint: 'Paint', length: 4.751,
+    name: 'Model Y (2020–2024)', file: 'garage-for-tesla-modely-2020.glb?v=2', paint: 'Paint', length: 4.751,
     colors: ['pearl_white', 'midnight_silver', 'stealth_grey', 'quicksilver', 'solid_black', 'deep_blue', 'red_multicoat', 'ultra_red', 'midnight_cherry'],
     scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .42,
       anchors: { trunk: [.045, .74, .5], port: [.098, .645, .125] }, wcPortMat: 'RedLens',
@@ -142,14 +142,17 @@ export const MODELS = {
     wheels: { gemini: 'Gemini 19″', gemini_dark: 'Gemini 19″, {dark}', gemini_bare: 'Gemini 19″, {bare}', induction: 'Induction 20″', uber: 'Überturbine 21″ (Performance)' },
     credit: { title: 'Model Y (2020–2024)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
+  // modelo nosso, desenhado de raiz (models/tools/models.py), no lugar do de terceiros que houve até à v1.22.0; ficheiro com nome novo e a mesma chave, como nos outros
   models_palladium: {
-    name: 'Model S (2021+)', file: 'garage-for-tesla-models-palladium.glb', paint: 'Paint', length: 5.021,
+    name: 'Model S (2021+)', file: 'garage-for-tesla-models-2021.glb', paint: 'Paint', length: 5.021,
     // Red Multi-Coat até 2023, Ultra Red e Stealth Grey desde 2023, Lunar Silver desde 2024, Frost Blue desde 2025 (códigos no manual de reparação da Tesla, 2021+ Model S)
     colors: ['pearl_white', 'midnight_silver', 'stealth_grey', 'lunar_silver', 'solid_black', 'deep_blue', 'frost_blue', 'red_multicoat', 'ultra_red'],
-    // portas: ilhas próprias na carroçaria (medidas no modelo); capô acima de meia altura (o para-choques é maior e chega a .72)
-    scene: { screens: [['main', [.5478, .794], [.5975, 1.028], -.191, .191], ['cluster', [.6615, .908], [.6545, .994], -.532, -.228], ['rear', [-.2545, .566], [-.1985, .668], -.096, .096]],   // medidos no modelo (não são peças à parte)
-      sentryFloor: true, trimName: null, regions: { door: [.24, .455, .69], frunkX: .72, trunkX: .17, doorMin: 150, hoodY: .5, doorSplit: 'mesh' }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .41 },
-    credit: { title: 'Tesla Model S Plaid', author: 'Lals', url: 'https://sketchfab.com/3d-models/tesla-model-s-plaid-9de8855fae324e6cbbb83c9b5288c961', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },
+    scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .38,
+      anchors: { trunk: [.045, .72, .5], port: [.112, .572, .092] }, wcPortMat: 'RedLens', ambDoors: [-.13, 9, -.96, -.31],
+      wheelSets: { magnetite: ['magnetite', '#8b8e93'], velarium: ['velarium', '#777a7f'], velarium_bare: ['velariumbare', '#777a7f'], tempest: ['tempest', '#5a5d62'], arachnid: ['arachnids', '#66696e'] } },
+    // jantes vendidas com este modelo; o primeiro é o que aparece se não se escolher nenhum
+    wheels: { magnetite: 'Magnetite 19″ (2025+)', velarium: 'Velarium 21″ (2025+)', velarium_bare: 'Velarium 21″, {bare}', tempest: 'Tempest 19″ (2021–2025)', arachnid: 'Arachnid 21″ (2021–2025)' }, ambient: true,
+    credit: { title: 'Model S (2021+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   modelx_classic: {
     name: 'Model X (2016–2020)', file: 'garage-for-tesla-modelx-classic.glb', paint: 'Paint', length: 5.037,

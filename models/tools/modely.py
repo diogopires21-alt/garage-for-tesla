@@ -5,7 +5,7 @@ matemática (modely_body.py) ajustada a sete fotografias do carro e recortada pe
 as rodas estão em modely_wheels.py; aqui ficam os espelhos, as letras, o fundo e o interior. As fotografias serviram só para medir.
 
 Uso:  python models/tools/modely.py <saida.glb>
-Depois: node models/tools/m3-prep.mjs <saida.glb> src/modely_juniper.glb "Tesla Model Y (2025+)"
+Depois: node models/tools/m3-prep.mjs <saida.glb> src/modely_juniper.glb "Tesla Model Y (2025+)" '{"Cladding":0.00015,"Friso":0.0005,"Fumado":0.00005,"Paint":0.00002}'
 
 Eixos no Blender: +X = frente, +Y = esquerda, Z para cima. Peças da pintura com nome "Paint_<zona>": o cartão lê a zona pelo nome.
 """
@@ -19,7 +19,7 @@ from model3_skin import nrm
 from modely_skin import sfx
 OUT = os.path.abspath(sys.argv[1])
 
-for a in (('Paint', '#e8eaec', .3), ('Cladding', '#484a4d', .60, 0, 1, True), ('Plastic', '#45474a', .62, 0, 1, True), ('Friso', '#1c1d1f', .38, 0, 1, True), ('Gap', '#141415', .9, 0, 1, True), ('Lens', '#c8ccd2', .03, 0, .10, True), ('Clear', '#8d9197', .16), ('Calha', '#85888e', .60), ('Reflector', '#4a4d52', .25, .7, 1, True), ('Emblem', '#8b8e94', .25, .85), ('EmblemDark', '#17181a', .35), ('Gloss', '#060607', .12, 0, 1, True), ('Lamp', '#101114', .12, 0, 1, True), ('Under', '#0b0b0c', .9, 0, 1, True), ('Glass', '#0a0d0f', .04, 0, .30, True), ('GlassRoof', '#050607', .05, 0, .88, True),
+for a in (('Paint', '#e8eaec', .3), ('Cladding', '#484a4d', .60, 0, 1, True), ('Plastic', '#45474a', .62, 0, 1, True), ('Friso', '#1c1d1f', .38, 0, 1, True), ('Gap', '#141415', .9, 0, 1, True), ('Fumado', '#1b1c20', .45, 0, 1, True), ('Lens', '#c8ccd2', .03, 0, .10, True), ('Clear', '#8d9197', .16), ('Calha', '#85888e', .60), ('Reflector', '#4a4d52', .25, .7, 1, True), ('Emblem', '#8b8e94', .25, .85), ('EmblemDark', '#17181a', .35), ('Gloss', '#060607', .12, 0, 1, True), ('Lamp', '#101114', .12, 0, 1, True), ('Under', '#0b0b0c', .9, 0, 1, True), ('Glass', '#0a0d0f', .04, 0, .30, True), ('GlassRoof', '#050607', .05, 0, .88, True),
           ('Tyre', '#2b2b2d', .72), ('Rim', '#4c4e52', .46, .25, 1, True), ('RimDark', '#34363a', .5, .2, 1, True), ('RimBlack', '#1c1d1f', .34, 0, 1, True), ('RimBarrel', '#1b1c1e', .8, .1, 1, True), ('RimFace', '#b9bcc1', .34, .6, 1, True), ('RimEdge', '#8d9096', .34, .55), ('DiscDark', '#3b3d40', .5, .5), ('Disc', '#a3a6aa', .42, .6), ('Caliper', '#c4141c', .3), ('CaliperGrey', '#8c8f94', .45, .4), ('Chrome', '#c4c6c8', .2, 1), ('HeadLight', '#dfe3ea', .18), ('TailLight', '#2c2f33', .10), ('RedLens', '#7d0b10', .15), ('Seats', '#d8d5ce', .55), ('Pele', '#d8d5ce', .55, 0, 1, True), ('Tampa', '#2b2b2d', .42, 0, 1, True), ('Painel', '#d8d5ce', .6, 0, 1, True), ('SeatsInsert', '#c9c6bf', .85),
           ('interior', '#1f2022', .75, 0, 1, True), ('InteriorDecor', '#3a3b3e', .8), ('Tecido', '#968c83', .95), ('Yoke', '#161719', .5), ('Ambient', '#26272a', .4), ('Screen', '#07080a', .12), ('Strip', '#c9ccd0', .35)): mat(*a)
 MATS['Piping'] = MATS['Seats']
@@ -133,7 +133,7 @@ box(RX - .02, RX + .45, -.64, .64, FL, RZ + .06, 'interior', 'interior', .02)
 sheet([[Vector((x, y * k, z - .045 * abs(y) ** 3)) for y in (-1, -.75, -.4, 0, .4, .75, 1)] for x, z, k in ((RX - .13, RZ + .630, .70), (-1.40, 1.115, .70), (-1.62, 1.105, .68), (-1.85, 1.100, .645), (-2.02, 1.110, .58), (-2.17, 1.150, .50))], 'interior', 'interior', (0, 0, 1), 0, 0)      # tampa da bagageira, até ao vidro de trás
 for s in (1, -1): sheet([[Vector((x, s * k * (1 - .02), z - .045)), Vector((x, s * min(.84, float(YG(np.array([x]), np.array([z + d]))[0]) - .035), z + d))] for x, z, k, d in ((RX - .13, RZ + .630, .70, .055), (-1.40, 1.115, .70, .070), (-1.62, 1.105, .68, .10), (-1.85, 1.100, .645, .10), (-2.02, 1.110, .58, .09))], 'interior', 'interior', (0, 0, 1), 0, 0)      # e dos lados, até ao forro
 sheet([[Vector((RX - .13, y, z)) for y in (-.64, .64)] for z in (FL, RZ + .655)], 'interior', 'interior', (1, 0, 0), 0, 0)
-sheet([[Vector((x, y, z)) for y in (-.64, .64)] for x, z in ((RX - .02, .54), (RX - .09, 1.12))], 'interior', 'interior', (1, 0, 0), 0, 0)
+sheet([[Vector((x, y, z)) for y in (-.60, .60)] for x, z in ((RX - .03, .54), (RX - .115, 1.07))], 'interior', 'interior', (1, 0, 0), 0, 0)
 
 # ---- tablier: prateleira até à linha de luz (que acompanha o para-brisas), régua de tecido, saída de ar, faixa clara e parte de baixo
 XD = .690                                                                                  # frente do tablier, virada para os bancos

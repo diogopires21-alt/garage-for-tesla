@@ -12,12 +12,22 @@ xz = lambda L: [(p[0], p[2]) for p in L]
 ZS = Line([(1.003, .254), (.917, .2605), (.64, .2675), (.31, .273), (-.06, .278), (-.25, .281), (-.54, .287), (-.97, .2975)], mono=True)          # beira de baixo da chapa, entre as rodas
 LB = Line([(-.02, .303), (.3, .306), (.5, .308), (.64, .306), (.81, .297), (1.0, .287), (1.15, .279), (1.3, .276)], mono=True)                # beira de cima do lábio preto da frente (ang, z)
 HX = Line([(0, .229), (.178, .228), (.368, .217), (.522, .204), (.62, .194)])                                                                   # junta entre o para-brisas e o tejadilho
-XJ = -1.345                                                                                                                                       # junta entre o tejadilho e o vidro da mala
+XJL = Line([(0, -1.3936), (.1, -1.3919), (.2, -1.3871), (.3, -1.3793), (.4, -1.3690), (.5, -1.3568), (.53, -1.3505), (.548, -1.3425), (.567, -1.3350), (.585, -1.3275), (.612, -1.3150)], mono=True)               # junta entre o tejadilho e o vidro da mala, por largura: uma linha só, do meio do vidro à moldura das janelas (Diogo, 27/12/2026)
 def sfx(y, z, s=1):
     """x da superfície para (y, z): s = 1 frente, -1 trás"""
     y, z = np.broadcast_arrays(np.asarray(y, float), np.asarray(z, float)); lo, hi = np.full(y.shape, s * 1.2), np.full(y.shape, s * 2.6)
     for _ in range(40): m = (lo + hi) / 2; ins = F(np.stack([m, y, z], -1).reshape(-1, 3)).reshape(y.shape) < 0; lo = np.where(ins, m, lo); hi = np.where(ins, hi, m)
     return lo
+def lado(x, z):
+    """y da chapa, do lado do carro, para (x, z)"""
+    lo, hi = np.full(len(x), .6), np.full(len(x), 1.1)
+    for _ in range(40): m = (lo + hi) / 2; ins = F(np.stack([x, m, z], 1)) < 0; lo = np.where(ins, m, lo); hi = np.where(ins, hi, m)
+    return lo
+def forro(A, cx, tras=.66):
+    """forro da cava da roda (A: beira da abertura, cx: eixo, tras: parede de dentro da cava de trás)"""
+    L = sp(A); L = L[L[:, 1] > np.where(L[:, 0] < -1.6, .245, np.where(L[:, 0] < 0, .180, .172))]; ys = lado(L[:, 0], L[:, 1]); yi = .60 if cx > 0 else tras; n = len(L); i = np.arange(n - 1); em = lambda k, y: (lambda q: np.c_[q[:, 0], np.broadcast_to(y, n), q[:, 1]])(L + (L - [cx, TR]) * k)
+    V = np.concatenate([em(.018, ys - .003), em(-.014, ys - .028), em(.004, ys - .050), em(.004, yi), [[cx, yi, .16]]])          # nasce por trás da moldura preta e cruza-lhe a aba: vedado de qualquer ângulo (a compressão abria uma frincha)
+    T = np.concatenate([np.stack([i + r, i + r + 1, i + r + n + 1], 1) for r in (0, n, 2 * n)] + [np.stack([i + r, i + r + n + 1, i + r + n], 1) for r in (0, n, 2 * n)] + [np.stack([i + 3 * n, i + 3 * n + 1, np.full(n - 1, 4 * n)], 1)]); put('Under', 'Under', V, T, np.zeros_like(V))
 def grid(P, name, mat, out, sides=(1, -1)):
     """superfície a partir de uma grelha de pontos (linhas, colunas), com normais suaves, virada para out"""
     P = np.asarray(P, float); n, m = P.shape[:2]; i = np.arange(n * m).reshape(n, m); a, b, c, d = i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, 1:].ravel(), i[1:, :-1].ravel(); T = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)]); V = P.reshape(-1, 3)
@@ -40,6 +50,7 @@ def build(h=.027):
     fs = lambda V: ang(V[:, 0], V[:, 1], 1); rs = lambda V: ang(V[:, 0], V[:, 1], -1)
     B = crease(B, edge, lambda V: (V[:, 0] < -2.0) & (V[:, 2] > 1.10) & (V[:, 1] < .74), 2, .009)
     for L, z in ((NF, (.62, .80)), (BL, (.66, .80)), (VF, (.38, .58))): B = crease(B, lambda V, L=L: V[:, 2] - L(fs(V)), lambda V, z=z: (V[:, 0] > 1.78) & (V[:, 2] > z[0]) & (V[:, 2] < z[1]))
+    for o in (-.0045, .0045): B = crease(B, lambda V, o=o: V[:, 2] - NF(fs(V)) - o, lambda V: (V[:, 0] > 1.95) & (V[:, 2] > .66) & (V[:, 2] < .77), 2, .005)          # a aresta por baixo da barra de luz é viva: malha à medida
     for L in (PT, CT): B = crease(B, lambda V, L=L: V[:, 2] - L(rs(V)), lambda V: (V[:, 0] < -1.80) & (V[:, 2] < .80) & (V[:, 2] > .36))
     B = crease(B, lambda V: V[:, 2] - OM(V[:, 0]), lambda V: (V[:, 0] < .99) & (V[:, 0] > -1.12) & (V[:, 1] > .7) & (V[:, 2] > .30) & (V[:, 2] < .65), 2, .011)
     B = crease(B, lambda V: V[:, 2] - CAM(V[:, 0]), lambda V: (V[:, 0] < 1.2) & (V[:, 0] > .5) & (V[:, 1] > .7) & (np.abs(V[:, 2] - .86) < .06), 1, .011)
@@ -64,12 +75,12 @@ def build(h=.027):
     # vidros de cima: para-brisas, tejadilho e vidro da mala (uma superfície só)
     rail = [(1.012, .702), (.93, .697), (.80, .686), (.69, .668), (.51, .652), (.33, .628), (.187, .611), (-.10, .587), (-.40, .562), (-.633, .544), (-.889, .533), (-1.138, .530), (-1.342, .529), (-1.52, .532), (-1.69, .535), (-1.85, .533), (-1.95, .528), (-2.05, .518), (-2.131, .505)]; tras = [(-2.131, .505), (-2.171, .34), (-2.1965, .17), (-2.205, 0)]
     cowl = [(1.215, 0), (1.213, .12), (1.207, .24), (1.196, .36), (1.177, .48), (1.144, .60), (1.108, .67)]; CIMO = np.concatenate([sp(cowl), sp([(1.085, .698)] + rail)[:-1], sp(tras), [(-2.205, -.2), (1.215, -.2)]]); Wt, B, j = cut(B, flat2(CIMO, (0, 1), lambda V: V[:, 2] > 1.0), .0015, 1); J.append(j)
-    dc = lambda V: dist(V[:, :2], CIMO, True)
+    dc = lambda V: dist(V[:, :2], CIMO, True); XJ = lambda V: XJL(np.abs(V[:, 1]))
     a, r, _ = cut(Wt, lambda V: np.maximum(HX(V[:, 1]) + .060 - V[:, 0], .034 + .050 * step(1.02, 1.17, V[:, 0]) - dc(V)), 0, 1); skin(a, 'Glass', 'Glass', -.0005, 0)
-    j, r = split(refine(r, where(lambda V: np.abs(V[:, 0] - .21) < .06, lambda V: V[:, 0] - HX(V[:, 1])), F, 2, .006), where(lambda V: np.abs(V[:, 0] - .21) < .06, lambda V: np.abs(V[:, 0] - HX(V[:, 1])) - .0022), F); skin(j, 'Gap', 'Gap', .0002, 0)
-    a, r, _ = cut(r, lambda V: np.maximum(np.maximum(V[:, 0] - HX(V[:, 1]) + .014, XJ + .012 - V[:, 0]), .030 - dc(V)), 0, 1); skin(a, 'GlassRoof', 'GlassRoof', 0, 0)
-    j, r = split(refine(r, where(lambda V: np.abs(V[:, 0] - XJ) < .05, lambda V: V[:, 0] - XJ), F, 2, .006), where(lambda V: np.abs(V[:, 0] - XJ) < .05, lambda V: np.abs(V[:, 0] - XJ) - .0022), F); skin(j, 'Gap', 'Gap', .0002, 0)
-    a, r, _ = cut(r, lambda V: np.maximum(V[:, 0] - XJ + .012, .030 + .022 * step(-1.9, -2.15, V[:, 0]) - dc(V)), 0, 1); skin(a, 'GlassRoof', 'GlassRoof', 0, 0)
+    hm = lambda V: np.abs(V[:, 0] - .21) < .06; j, r = split(crease(refine(r, where(hm, lambda V: V[:, 0] - HX(V[:, 1])), F, 2, .006), lambda V: V[:, 0] - HX(V[:, 1]), hm, 1, .004), where(lambda V: np.abs(V[:, 0] - .21) < .06, lambda V: np.abs(V[:, 0] - HX(V[:, 1])) - .0022), F); skin(j, 'Fumado', 'Fumado', .0022, 0)
+    a, r, _ = cut(r, lambda V: np.maximum(np.maximum(V[:, 0] - HX(V[:, 1]) + .014, XJ(V) + .012 - V[:, 0]), .030 - dc(V)), 0, 1); skin(a, 'GlassRoof', 'GlassRoof', 0, 0)
+    jm = lambda V: np.abs(V[:, 0] + 1.39) < .10; j, r = split(crease(refine(r, where(jm, lambda V: V[:, 0] - XJ(V)), F, 2, .006), lambda V: V[:, 0] - XJ(V), jm, 1, .004), where(jm, lambda V: np.abs(V[:, 0] - XJ(V)) - .0022), F); skin(j, 'Fumado', 'Fumado', .0022, 0)
+    a, r, _ = cut(r, lambda V: np.maximum(V[:, 0] - XJ(V) + .012, .030 + .022 * step(-1.9, -2.15, V[:, 0]) - dc(V)), 0, 1); skin(a, 'GlassRoof', 'GlassRoof', 0, 0)
     skin(r, 'Gloss', 'Gloss', 0, .0315, ('interior', .030))
     # frente: barra de luz e faróis são uma faixa preta só, de um lado ao outro (beiras contínuas), partida por um corte fino e inclinado de cada
     # lado; as duas partes que acendem ficam à mesma distância das beiras e do corte, por isso alinham (Diogo, 26/12/2026)
@@ -80,14 +91,15 @@ def build(h=.027):
     lz = where(fm, luz); i_, a = split(refine(a, lz, F, 2, .003), lz, F); skin(i_, 'HeadLight', 'HeadLight', -.0026, .003); rc = where(fm, lambda V: dist(P_(V), c_) - .0011); r_, a = split(refine(a, rc, F, 2, .003), rc, F); back(r_, .006, 'Under'); skin(a, 'Gloss', 'Gloss', -.0008, .008)
     # capô
     side_ = [(2.187, .500), (2.142, .520), (2.034, .555), (1.918, .581), (1.80, .607), (1.66, .635), (1.537, .652), (1.41, .6695), (1.26, .686), (1.09, .698)]; L = np.concatenate([[(2.40, .488), (2.215, .490)], sp(side_), [(1.0, .70), (1.0, -.2), (2.40, -.2)]]); a, B, j = cut(B, flat2(L, (0, 1), lambda V: (V[:, 2] > .729) & (V[:, 0] > 1.0))); J.append(j); skin(a, 'Paint_frunk', 'Paint')
+    B = refine(B, lambda V: np.where((V[:, 0] > 1.86) & (V[:, 2] < .72), 0., 9.), F, 1, .009)          # malha mais fina e igual em toda a frente de baixo: onde muda de tamanho o reflexo sai aos bocados
     # luzes de baixo: caixa funda com refletores e tampa transparente
     d = (.78, .62, 0); DS = [(2.236, .646, .625), (2.171, .727, .635), (2.071, .815, .644), (1.978, .877, .6505), (1.988, .874, .616), (2.000, .869, .5815), (2.098, .800, .579), (2.186, .714, .5785)]; ds_ = sp(DS, closed=True, corners=(0, 3, 5, 7)); lm = lambda V: (V[:, 0] > 1.9) & (V[:, 2] > .5) & (V[:, 2] < .72); a, B, j = cut(B, area(ds_, d, lm), .0010, 2); J.append(j); skin(a, 'Lens', 'Lens', -.0015, 0); caixa(DS)
     # portas
     PF_, PB_, PT_ = xz(K.pf)[1:-1], xz(K.pb_)[1:-1], xz(K.pt)[1:]; xf0 = PF_[-1][0] - .003
     f1 = np.concatenate([[(.84, 1.055)], sp([(.898, 1.0315)] + PF_ + [(xf0, float(ZS(xf0)) - .004)]), [(-.246, .24)], sp([(-.247, float(ZS(-.247)) - .004)] + PB_[::-1] + [(-.317, 1.100)]), [(-.34, 1.16), (.60, 1.12), (.80, 1.07)]])
-    f2 = np.concatenate([sp([(-1.281, 1.180)] + PT_ + [(-1.262, .780)]), [(-1.15, .60), (-.955, .40), (-.955, .24), (-.246, .24)], sp([(-.247, float(ZS(-.247)) - .004)] + PB_[::-1] + [(-.317, 1.100)]), [(-.34, 1.16), (-1.24, 1.24)]])
+    f2 = np.concatenate([sp([(-1.281, 1.180)] + PT_ + [(-1.262, .780)]), [(-1.15, .60), (-.990, .40), (-.990, .24), (-.246, .24)], sp([(-.247, float(ZS(-.247)) - .004)] + PB_[::-1] + [(-.317, 1.100)]), [(-.34, 1.16), (-1.24, 1.24)]])
     # plástico preto por baixo das portas
-    a, B, _ = cut(B, where(lambda V: (V[:, 0] < 1.05) & (V[:, 0] > -1.05), lambda V: V[:, 2] - ZS(V[:, 0])), .0006, 2); u, a = split(a, lambda V: np.maximum(nrm(V)[:, 2] + .72, (V[:, 2] - .170) * 20)); skin(a, 'Cladding', 'Cladding', .003, .010); skin(u, 'Under', 'Under', 0, 0)
+    a, B, _ = cut(B, where(lambda V: (V[:, 0] < 1.05) & (V[:, 0] > -1.05), lambda V: V[:, 2] - ZS(V[:, 0])), .0006, 2); u, a = split(a, lambda V: V[:, 2] - .1745, F); skin(a, 'Cladding', 'Cladding', .003, .010); skin(u, 'Under', 'Under', 0, 0)
     HF = [(.0290, .9430), (.0225, .9525), (-.078, .9580), (-.121, .9610), (-.137, .9740), (-.181, .9750), (-.176, .9640), (-.164, .9520), (-.143, .9470), (.008, .9380), (.022, .9372)]; HT = [(p[0] - 1.0190, p[1] + .0540 + (p[0] * -.012)) for p in HF]      # medidos na vista de lado: barra quase a direito, só a ponta de trás levanta
     for f, n, h_ in ((f1, 'front', HF), (f2, 'rear', HT)):
         a, B, j = cut(B, flat2(f, (0, 2), side)); J.append(j); k, a, j2 = cut(a, flat2(sp(h_, closed=True, corners=tuple(range(11))), (0, 2), side), .001, 2); J.append(j2); skin(k, 'Friso', 'Friso', .0015, .006); skin(a, (f'Paint_{n}L', f'Paint_{n}R'), 'Paint'); DR.append(split(a, lambda V: V[:, 2] - .90, F)[1])
@@ -104,7 +116,7 @@ def build(h=.027):
     # juntas: capô/para-choques à frente, mala e para-choques atrás
     GU = [(1.826, .857, .832), (1.772, .866, .841), (1.711, .884, .8425), (1.672, .897, .834), (1.628, .915, .8115), (1.585, .930, .785)]; MA = [(-1.6885, .59, 1.3315), (-1.758, .592, 1.301), (-1.836, .596, 1.266), (-1.902, .606, 1.232), (-1.945, .622, 1.206), (-1.998, .657, 1.168), (-2.045, .695, 1.134), (-2.089, .727, 1.102)]
     TJ = [(-2.121, .778, .949), (-2.112, .791, .885), (-2.099, .809, .815), (-2.085, .824, .754), (-2.071, .834, .726), (-2.042, .846, .7095), (-1.96, .866, .700), (-1.888, .883, .693), (-1.78, .91, .686)]; ML = [(-2.247, .617, .956), (-2.280, .612, .843), (-2.301, .604, .764), (-2.319, .599, .700), (-2.322, .593, .664), (-2.327, .590, .608)]
-    RQ = [(-1.275, .60, 1.444), (-1.300, .575, 1.460), (-1.345, .525, 1.480)]
+    yq = np.linspace(.518, .606, 9); RQ = project(F, np.c_[XJL(yq), yq, 1.49 - 7. * np.maximum(yq - .53, 0) ** 1.75], 6)          # a mesma linha, na chapa
     for L, d, m in ((GU, (.2, .8, .6), lambda V: (V[:, 0] > 1.55) & (V[:, 0] < 1.85) & (V[:, 1] > .8) & (V[:, 2] > .76)), (MA, (-.4, .5, .8), lambda V: (V[:, 0] < -1.64) & (V[:, 2] > 1.08)), (TJ, (-.6, .8, .1), lambda V: (V[:, 0] < -1.7) & (V[:, 1] > .72) & (V[:, 2] < .97) & (V[:, 2] > .66)), (ML, (-1, .3, .05), lambda V: (V[:, 0] < -2.1) & (V[:, 1] < .70) & (V[:, 2] < .98)), (RQ, (0, .5, .9), lambda V: (np.abs(V[:, 0] + 1.31) < .07) & (V[:, 2] > 1.40))):
         j, B = seam(B, sp(L), d, m); J.append(j)
     # para-choques de trás: canto e moldura pretos, painel recuado, refletores
@@ -114,8 +126,8 @@ def build(h=.027):
     _, p_ = split(p_, lambda V: V[:, 2] - np.where(V[:, 1] < .69, .304, .270), F); skin(p_, 'Plastic', 'Plastic', -.024, 0)
     labio()
     # entrada de ar da frente e lábio preto
-    g = np.array([(p[1], p[2]) for p in K.grelha[:9]]); g[0, 0] = 0; gb = [(.583, .306), (.50, .3075), (.35, .3065), (.18, .3045), (0, .303)]; G_ = np.concatenate([[(-.1, g[0, 1])], sp(g, corners=(7,))[:-1], sp(gb), [(-.1, .303)]]); boca, B, _ = cut(B, flat2(G_, (1, 2), lambda V: (V[:, 0] > 2.) & (V[:, 2] < .46)), 0, 2)
-    a, B, _ = cut(B, where(lambda V: (V[:, 0] > 1.55) & (V[:, 2] < .40), lambda V: V[:, 2] - LB(fs(V))), .0006, 2); u, a = split(a, lambda V: np.maximum(nrm(V)[:, 2] + .80, (V[:, 2] - Zb(V[:, 0], 0) - .008) * 20)); skin(a, 'Cladding', 'Cladding', 0, .012); skin(u, 'Under', 'Under', 0, 0); back(boca, .085, 'Under')
+    g = np.array([(p[1], p[2]) for p in K.grelha[:9]]); g[0, 0] = 0; gb = [(.583, .3025), (.50, .3045), (.35, .3055), (.18, .3030), (0, .3010)]; G_ = np.concatenate([[(-.1, g[0, 1])], sp(g, corners=(7,))[:-1], sp(gb), [(-.1, .301)]]); boca, B, _ = cut(B, flat2(G_, (1, 2), lambda V: (V[:, 0] > 2.) & (V[:, 2] < .46)), 0, 2)
+    a, B, _ = cut(B, where(lambda V: (V[:, 0] > 1.55) & (V[:, 2] < .40), lambda V: V[:, 2] - LB(fs(V))), .0006, 2); u, a = split(a, lambda V: V[:, 2] - Zb(V[:, 0], V[:, 1]) - .009, F); skin(a, 'Cladding', 'Cladding', 0, .012); skin(u, 'Under', 'Under', 0, 0); back(boca, .085, 'Under')
     for z in (.3255, .3405, .3555, .3705, .3855):                                         # lâminas da grelha
         ym = float(np.interp(z, [.306, .339, .369, .402, .414], [.575, .545, .516, .488, .43])) - .012; ys = np.linspace(0, ym, 40); q = np.stack([sfx(ys, np.full(40, .36)), ys, np.full(40, z)], 1); n = nrm(np.stack([q[:, 0], ys, np.full(40, .36)], 1)) * [1, 1, 0]; n /= np.linalg.norm(n, axis=1, keepdims=True); up = np.array([0, 0, 1.])
         grid(np.array([q - n * .075 + up * .0022, q - n * .036 + up * .0022, q - n * .034, q - n * .036 - up * .0022, q - n * .075 - up * .0022]), 'Plastic', 'Plastic', (1, 0, 0))
@@ -131,9 +143,7 @@ def build(h=.027):
     _, I = split(B, lambda V: V[:, 2] - np.where(V[:, 0] > -1.95, .94, 1.12), F); I, _ = split(I, lambda V: V[:, 0] - 1.06, F); _, I = split(I, lambda V: V[:, 0] + 2.24, F); skin(I, 'x', 'x', 0, 0, ('interior', .022))
     for m in DR + [split(j, lambda V: V[:, 2] - .92, F)[1] for j in J if len(j.F)]: skin(m, 'x', 'x', 0, 0, ('interior', .0215))
     OUT.pop(('x', 'x'), None)
-    # forro das cavas
-    for A, cx in ((AFi, WB), (ARi, -WB)):
-        L = sp(A); L = L[L[:, 1] > np.where(L[:, 0] < -1.6, .245, np.where(L[:, 0] < 0, .180, .172))]; L = L + (L - [cx, TR]) * .004; ya = Ys(L[:, 0], L[:, 1]) - .012; yi = .60 if cx > 0 else .66; V = np.concatenate([np.c_[L[:, 0], ya, L[:, 1]], np.c_[L[:, 0], np.full(len(L), yi), L[:, 1]], [[cx, yi, .16]]]); n = len(L); i = np.arange(n - 1); T = np.concatenate([np.stack([i, i + 1, i + n + 1], 1), np.stack([i, i + n + 1, i + n], 1), np.stack([i + n, i + n + 1, np.full(n - 1, 2 * n)], 1)]); put('Under', 'Under', V, T, np.zeros_like(V))
+    for A, cx in ((AFi, WB), (ARi, -WB)): forro(A, cx)          # forro das cavas
     return {k: (lambda o: (np.concatenate([p[0] for p in v]), np.concatenate([p[1] + a for p, a in zip(v, o)]), np.concatenate([p[2] for p in v])))(np.cumsum([0] + [len(p[0]) for p in v])) for k, v in OUT.items()}
 def caixa(DS):
     """interior das luzes de baixo: paredes escuras e três módulos prateados, como se vê pela tampa transparente"""

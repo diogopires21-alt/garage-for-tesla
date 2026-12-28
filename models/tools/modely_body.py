@@ -33,9 +33,13 @@ INI = dict(
     TS=[-2.27, -2.35, -2.392, -2.410, -2.409, -2.388], PF=[.16, .42, .30], PG=[.16, .42, .30], PR=[.15, .30, .45], PS=[.15, .30, .45])
 class Shape: pass
 S = Shape()
+# alisar (Diogo, 28/12/2026): os valores medidos ficam como estão em modely_tab.json; ver com zebra.py
+LISO = dict(YG=(.30, .10), DROP=(.16, .12), TOP=.10, NOSE=.025, TAIL=.025, TS=.05); PESO = {}; step = passo          # SIDE já vem liso do ajuste (lisa.py)
 def load(T):
-    d = np.asarray(T['DROP'], float); S.SIDE = Tab(XS, ZS, T['SIDE']); S.YG = Tab(XG, ZG, T['YG']); S.DROP = Tab(XD, [-v for v in YD[:0:-1]] + YD, np.c_[d[:, :0:-1], d])   # espelhada: sem aresta a meio do carro
-    for n, x in (('TOP', XT), ('ROOF', XR), ('CROWN', XC), ('TS', ZT_), ('NOSE', ZN), ('TAIL', ZR)): setattr(S, n, Line(list(zip(x, T[n])), mono=n in ('NOSE', 'TAIL')))
+    T = dict(T); ax = dict(SIDE=(XS, ZS), YG=(XG, ZG), DROP=(XD, YD), TOP=XT, NOSE=ZN, TAIL=ZR, TS=ZT_)
+    for n, L in LISO.items(): T[n] = liso2(*ax[n], T[n], *L, PESO.get(n, 1.)) if isinstance(L, tuple) else liso1(ax[n], T[n], L, PESO.get(n, 1.))
+    S.T = T; d = np.asarray(T['DROP'], float); d = d - d[:, :1]; S.SIDE = Tab(XS, ZS, T['SIDE']); S.YG = Tab(XG, ZG, T['YG']); S.DROP = Tab(XD, [-v for v in YD[:0:-1]] + YD, np.c_[d[:, :0:-1], d])   # espelhada: sem aresta a meio do carro
+    for n, x in (('TOP', XT), ('ROOF', XR), ('CROWN', XC), ('TS', ZT_), ('NOSE', ZN), ('TAIL', ZR)): setattr(S, n, Line(list(zip(x, T[n]))))
     for n in ('PF', 'PG', 'PR', 'PS'): a, b, c = T[n]; setattr(S, n, lambda y, a=a, b=b, c=c: a * y ** 2 + b * y ** 4 + c * y ** 8)       # curva única: a direito ao meio, a fechar nos cantos
 _f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'modely_tab.json')
 load(json.load(open(_f)) if os.path.exists(_f) else INI)
@@ -52,17 +56,18 @@ def rear(y, z):
     """face de trás já em distância (dividida pela inclinação), para o arredondado dos cantos sair regular"""
     e = 2e-3; a = Xr(y, z); gy, gz = (Xr(y + e, z) - Xr(y - e, z)) / (2 * e), (Xr(y, z + e) - Xr(y, z - e)) / (2 * e); return a, 1 / np.sqrt(1 + gy * gy + .5 * np.minimum(gz * gz, 1.5))
 # ---- vincos da chapa: linhas onde a superfície faz aresta. ang: posição à volta do para-choques (0 = meio, ~1,2 = junto à roda)
+def _vinco(P, L): x, v = np.array(P, float).T; return Line(list(zip(x, liso1(x, v, L))))
 def ang(x, ay, s): return np.arctan2(ay, np.maximum(s * x - 1.5, .02))
 def crest(v, up, dn, r=.003):
     """perfil de um vinco: 1 na linha, a descer para cima (up) e para baixo (dn); r arredonda a aresta"""
     t = np.sqrt(v * v + r * r) - r; return np.clip(1 - t / np.where(v > 0, up, dn), 0, 1) ** 3
-NF = Line([(-.02, .690), (.17, .694), (.32, .699), (.48, .703), (.67, .712), (.78, .721), (.93, .732), (1.08, .744), (1.2, .752)], mono=True)      # frente: aresta por baixo da barra de luz e dos faróis
-BL = Line([(-.02, .7145), (.18, .716), (.38, .717), (.52, .7185), (.62, .723), (.75, .732), (.84, .738), (.93, .745), (1.02, .754), (1.07, .761), (1.12, .768), (1.2, .775)], mono=True)      # frente: beira de baixo da barra de luz e dos faróis
-BD = Line([(-.02, .024), (.3, .038), (.5, .046), (.75, .042), (1.0, .030), (1.12, .016), (1.2, .010)], mono=True)      # largura da prateleira entre essa beira e a aresta
-VF = Line([(-.02, .441), (.2, .444), (.35, .447), (.5, .450), (.6, .453), (.7, .460), (.8, .472), (.9, .485), (1.0, .500), (1.1, .516)], mono=True)  # frente: vinco do para-choques, sobe até à roda
-AB = Line([(-.02, .290), (.25, .296), (.45, .300), (.65, .300), (.8, .295), (1.1, .290)], mono=True)                                              # frente: aresta do lábio preto
-PT = Line([(-.02, .698), (.3, .698), (.6, .698), (.75, .694), (.85, .688), (1.0, .672), (1.15, .657), (1.30, .640)], mono=True)                    # trás: de um lado ao outro, por cima do para-choques
-CT = Line([(.78, .507), (.9, .499), (1.0, .492), (1.1, .483), (1.2, .475)], mono=True)                                                            # trás: prega curta no canto
+NF = _vinco([(-.02, .690), (.17, .694), (.32, .699), (.48, .703), (.67, .712), (.78, .721), (.93, .732), (1.08, .744), (1.2, .752)], 0.07)      # frente: aresta por baixo da barra de luz e dos faróis
+BL = _vinco([(-.02, .7145), (.18, .716), (.38, .717), (.52, .7185), (.62, .723), (.75, .732), (.84, .738), (.93, .745), (1.02, .754), (1.07, .761), (1.12, .768), (1.2, .775)], 0.07)      # frente: beira de baixo da barra de luz e dos faróis
+BD = _vinco([(-.02, .024), (.3, .038), (.5, .046), (.75, .042), (1.0, .030), (1.12, .016), (1.2, .010)], 0.1)      # largura da prateleira entre essa beira e a aresta
+VF = _vinco([(-.02, .441), (.2, .444), (.35, .447), (.5, .450), (.6, .453), (.7, .460), (.8, .472), (.9, .485), (1.0, .500), (1.1, .516)], 0.16)  # frente: vinco do para-choques, sobe até à roda
+AB = _vinco([(-.02, .290), (.25, .296), (.45, .300), (.65, .300), (.8, .295), (1.1, .290)], 0.16)                                              # frente: aresta do lábio preto
+PT = _vinco([(-.02, .698), (.3, .698), (.6, .698), (.75, .694), (.85, .688), (1.0, .672), (1.15, .657), (1.30, .640)], 0.16)                    # trás: de um lado ao outro, por cima do para-choques
+CT = _vinco([(.78, .507), (.9, .499), (1.0, .492), (1.1, .483), (1.2, .475)], 0.1)                                                            # trás: prega curta no canto
 OM = Line([(-1.1, .568), (-.88, .536), (-.57, .507), (-.22, .471), (.01, .448), (.23, .433), (.515, .413), (.73, .399), (.95, .384)], mono=True)    # lado: vinco de baixo das portas
 CAM = Line([(.5, .866), (.95, .857), (1.2, .850)])                                                                                                 # lado: risco que sai da câmara
 CORT = np.array([(1.085, .70), (1.088, .652), (1.066, .583), (1.052, .521), (1.036, .457), (1.012, .400), (.985, .370), (.945, .356), (.86, .347), (.72, .344), (.55, .343)])      # frente: cortina de ar (ang, z)
@@ -78,6 +83,16 @@ def flare(x, z):
     d = np.full(np.shape(x), 9.)
     for c, t, r in ARC: a = np.arctan2(z - TR, x - c); d = np.where(np.abs(x - c) < .78, np.hypot(x - c, z - TR) - np.interp(a, t, r, period=2 * np.pi), d)
     return d
+def _suave(t, r, s=.22):
+    g = np.linspace(-np.pi, np.pi, 721)[:-1]; v = np.interp(g, t, r, period=2 * np.pi); k = np.exp(-.5 * (((g + np.pi) % (2 * np.pi) - np.pi) / s) ** 2); k /= k.sum(); return np.r_[g, np.pi], (lambda q: np.r_[q, q[0]])(np.real(np.fft.ifft(np.fft.fft(v) * np.fft.fft(np.roll(k, -360)))))
+ARCS = [(c, *_suave(t, r)) for c, t, r in ARC]
+def arco(x, z):
+    """distância ao arco da roda, sem as esquinas da linha medida"""
+    d = np.full(np.shape(x), 9.)
+    for c, t, r in ARCS: d = np.where(np.sign(x) == np.sign(c), np.hypot(x - c, z - TR) - np.interp(np.arctan2(z - TR, x - c), t, r), d)
+    return d
+GUARDA = [.0321, .0]          # músculo do guarda-lamas, da frente e de trás: quanto a chapa alarga no alto do arco da roda
+def musculo(x, z): return np.where(x > 0, GUARDA[0], GUARDA[1]) * step(.20, -.02, arco(x, z)) * step(.68, .82, z) * step(.995, .85, z)
 class Grid:
     """função de dois argumentos guardada numa grelha fina (muito mais rápida do que medir a distância à linha de cada vez)"""
     def __init__(s, f, lo, hi, h, blur=0): s.lo, s.h = np.array(lo), h; n = [int((b - a) / h) + 2 for a, b in zip(lo, hi)]; P = np.stack(np.meshgrid(*[a + h * np.arange(k) for a, k in zip(lo, n)], indexing='ij'), -1).reshape(-1, 2); s.c = spline_filter(gaussian_filter(f(P).reshape(n), blur, mode='nearest') if blur else f(P).reshape(n), 3)          # blur: alisa as arestas, em quadrados da grelha
@@ -88,13 +103,14 @@ def relief(x, ay, z):
     """quanto a chapa sobressai (metros) por causa dos vincos"""
     D = np.zeros(np.shape(x)); m = (x > 1.72) & (z < .80)
     if m.any():
-        X, Y, Z = x[m], ay[m], z[m]; s = ang(X, Y, 1); D[m] += (.010 + .004 * step(.2, .6, s)) * step(1.16, .98, s) * crest(Z - VF(s), .14, .10) 
-        d = cortina(s, Z); D[m] -= .026 * step(0, .013, d) * np.exp(-np.maximum(d - .012, 0) / .070) * step(.62, .84, s) * step(.004, -.012, Z - (.625 + (s - .69) * .071))
+        X, Y, Z = x[m], ay[m], z[m]; s = ang(X, Y, 1); D[m] += (.010 + .004 * step(.2, .6, s)) * step(1.25, .85, s) * crest(Z - VF(s), .14, .10, .007) 
+        d = cortina(s, Z); D[m] -= .026 * step(0, .013, d) * np.exp(-np.maximum(d - .012, 0) / .070) * step(.68, .92, s) * step(-.003, -.024, Z - (.625 + (s - .69) * .071))
     m = (x < -1.72) & (z < .95)
     if m.any(): X, Y, Z = x[m], ay[m], z[m]; s = ang(X, Y, -1); D[m] += .007 * step(1.32, 1.10, s) * crest(Z - PT(s), .10, .16) 
     m = (z < 1.0) & (ay > .60)
     if m.any():
         X, Z = x[m], z[m]; D[m] += .015 * step(.98, .72, X) * step(-1.12, -.80, X) * crest(Z - OM(X), .20, .15, .004) + .0028 * step(.55, .85, X) * step(1.25, 1.1, X) * crest(Z - CAM(X), .05, .05)
+        D[m] += musculo(X, Z)
         D[m] += .13 * soft(.054 - np.maximum(flare(X, Z), -.012), .012) * step(.16, .34, Z)                   # friso à volta das cavas: dobra com raio maior do que a malha, para o reflexo não serrilhar
     return D
 def _upper(x, y, z):

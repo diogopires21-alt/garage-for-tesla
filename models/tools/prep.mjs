@@ -3,7 +3,7 @@
 //  - dá nomes fixos aos materiais que o cartão usa (Paint, Glass, Tyre, Rim, HeadLight, TailLight, RearLightBar, Seats)
 //  - separa peças que estão misturadas no mesmo material (faróis da frente, bancos)
 //  - comprime (meshopt) e tira o que não é usado
-// uso: node models/tools/prep.mjs <ms_plaid|mx_2016> <entrada.glb> <saída.glb>
+// uso: node models/tools/prep.mjs <mx_2016> <entrada.glb> <saída.glb>
 import { NodeIO, getBounds, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsTransmission } from '@gltf-transform/extensions';
 import { dedup, prune, meshopt, weld, simplifyPrimitive } from '@gltf-transform/functions';
@@ -17,60 +17,12 @@ const seatIsland = (lo, hi) => lo[0] >= .22 && hi[0] <= .62 && lo[2] >= .12 && h
   && !(lo[0] > .42 && lo[2] < .5 && hi[2] > .5 && hi[2] - lo[2] < .3) // consola central
   && hi[2] - lo[2] >= .04 && !(lo[2] >= .8 || hi[2] <= .2);           // painéis das portas
 
-// Model S: caixa do farol (frações do carro orientado), dos dois lados
-const inHL = (lo, hi) => lo[0] > .86 && lo[1] > .4 && hi[1] < .57 && (hi[2] < .31 || lo[2] > .69);
-const inYoke = (lo, hi) => lo[0] > .56 && hi[0] < .6 && lo[1] > .52 && hi[1] < .66 && lo[2] > .23 && hi[2] < .42;   // volante (sem a coluna)
-const inTL = (lo, hi) => hi[0] < .16 && lo[1] > .45 && hi[1] < .75 && (hi[2] < .35 || lo[2] > .65);   // farolim
-
 // Model X: peças das rodas (parafusos, válvulas), volante e bancos (três filas)
 const inWheelMX = (lo, hi) => hi[1] < .36 && (hi[2] < .14 || lo[2] > .86) && hi[0] < .9;
 const inSteerMX = (lo, hi) => lo[0] > .57 && hi[0] < .63 && lo[1] > .5 && hi[1] < .76 && lo[2] > .23 && hi[2] < .43;
 const inSeatMX = (lo, hi) => lo[0] > .11 && hi[0] < .605 && lo[1] > .28 && hi[1] < .87 && lo[2] > .18 && hi[2] < .82 && !(lo[2] > .38 && hi[2] < .62 && lo[0] > .44);   // a última condição tira a consola
 
 const CFG = {
-  ms_plaid: {   // Model S (2021+) — "Tesla Model S Plaid" de Lals (Sketchfab, CC BY 4.0); vem todo branco e com peças misturadas nos materiais → separa por ilhas (assign)
-    rot: [0, 1, 0, 0],   // vem com a frente para −X: roda 180°
-    // chapa: alisa as ondulações (fair) e recalcula as normais; FAIR=0 → normais originais (as normais suaves com smoothIter punham manchas no para-choques)
-    fair: { mats: ['Paint'], iter: +(process.env.FAIR ?? 0), crease: 40 }, subdiv: { mats: ['Paint'], levels: +(process.env.SUBDIV ?? 1), crease: 40, minTris: 600, keepOld: !process.env.LOOPFULL,
-    },   // só as chapas grandes: as peças pequenas (dobradiças, reforços) têm de continuar pequenas para o cartão as esconder
-    smooth: +(process.env.FAIR ?? 0) || +(process.env.SUBDIV ?? 1) ? ['Paint'] : [], crease: 40, smoothIter: 0,
-    drop: ['Meshpart15Mtl', 'PlaidBadge2Mtl'],   // tejadilho de vidro repetido (o mesmo vidro já está em windowlf2); placa "Plaid" atrás (sem letras, só um retângulo cinzento; Diogo, 07/12/2026)
-    // assign: cada ilha de malha vai para o material que a função devolve (lo/hi: caixa da ilha em frações do carro orientado; t: triângulos)
-    assign: {
-      // carroçaria + bancos + interior no mesmo material. Chapas soltas (portas, capô, bagageira, guarda-lamas…) numa peça à parte da carroçaria:
-      // comprimidas, as arestas colavam-se à carroçaria e o cartão deixava de distinguir as portas e o capô
-      Color1Mtl: (lo, hi, t) => inHL(lo, hi) && t < 100 ? 'LampHousing'   // aro dentro do farol
-        : lo[0] < .15 || hi[0] > .7 || lo[1] < .08 || hi[1] > .9 || lo[2] < .12 || hi[2] > .88 ? (t > 8000 ? 'Paint' : 'Paint#chapas')
-        : lo[0] > .58 ? 'InteriorDecor' : lo[2] < .185 || hi[2] > .815 ? 'interior'
-        : lo[2] > .4 && hi[2] < .6 ? 'interior'   // consola entre os bancos da frente (senão acendia com o aquecimento dos bancos)
-        : 'Seats',   // friso do tablier; apoios das portas (senão aqueciam com os bancos)
-      Wiper11Mtl: (lo, hi, t) => hi[0] < .04 && lo[1] > .46 && hi[1] < .51 && lo[2] > .7 && hi[2] < .77 && t < 30 ? null   // fundo da placa "Plaid" (tirada)
-        : inHL(lo, hi) ? (t > 400 ? 'LampHousing' : 'LampChrome')   // caixa do farol e módulos das luzes (vistos pela tampa de vidro)
-        : inTL(lo, hi) ? 'TailHousing'   // caixa do farolim (vista pela tampa de vidro vermelho)
-        : hi[1] - lo[1] > .4 && hi[1] < .5 && t > 1500 ? 'Tyre' : t > 1700 && t < 1900 ? (hi[0] - lo[0] > .06 ? 'Brake' : 'Caliper') : 'Black',   // frisos e peças pretas — o nome não pode ter "rim" (o cartão trata como jante tudo o que tem "rim" no nome)
-      MeshesteslaMdoelStrunk2mesh2400622Mtl: (lo, hi, t) => lo[0] > .5 ? (lo[1] > .38 ? (t > 300 ? 'GlassLamp' : 'HeadLight') : 'LampLow') : t > 300 ? 'GlassTail' : 'TailLight',   // faróis (tampa → vidro; o que acende fica por dentro) e farolins
-      MeshesteslaMdoelSwindowlf2mesh021Mtl: (lo, hi) => lo[1] > .85 && hi[0] - lo[0] > .2 ? 'GlassRoof' : 'Glass',
-      MeshesteslaMdoelSdoorcardlf2mesh321Mtl: 'interior', MeshesteslaMdoelSinteriorbody2mesh4901221Mtl: 'interior', Meshpart1Mtl: (lo, hi) => inYoke(lo, hi) ? 'Yoke' : 'interior',
-      Lightbutton1Mtl: 'interior', MeshesteslaMdoelSdoorcardlfdecor2mesh221Mtl: 'InteriorDecor',
-      Meshesinterior1object4010041Mtl: 'Yoke',   // o corpo do volante (yoke) e os botões
-      MeshesteslaMdoelSsteeringwheelyoke2mesh2900221Mtl: lo => lo[0] < .5 ? 'interior' : 'Yoke',   // a peça mais atrás é o ecrã dos lugares de trás (acendia com o volante aquecido)
-      Meshesuntitledobject7521Mtl: 'Rim', Meshestrimplane0111Mtl: 'Rim',   // jantes e tampões do centro
-      Meshpart7Mtl: 'Badge', Stop1Mtl: 'TailLight', I1Mtl: 'HeadLight', Meshpart16Mtl: 'Reflector',
-      Meshpart18Mtl: lo => lo[1] < .5 ? 'Reflector' : 'TailLight',   // refletores laterais baixos: senão o ponto da porta de carga ia para baixo do farolim
-    },
-    tweak: {
-      Glass: { color: [.01, .02, .03, .35], m: .05, r: 0 }, GlassRoof: { color: [.01, .015, .02, .55], m: .05, r: 0 },
-      HeadLight: { color: [.9, .9, .92, 1], m: .2, r: .2 }, GlassLamp: { color: [.03, .03, .035, .22], m: .1, r: 0 },
-      LampHousing: { color: [.07, .07, .075, 1], m: .75, r: .3 }, LampChrome: { color: [.72, .72, .74, 1], m: 1, r: .12 },
-      TailLight: { color: [.42, .01, .01, 1], m: .3, r: .2 }, GlassTail: { color: [.35, .01, .01, .45], m: .1, r: 0 }, TailHousing: { color: [.09, .01, .01, 1], m: .7, r: .3 },
-      LampLow: { color: [.05, .05, .06, 1], m: .6, r: .2 },
-      Rim: { color: [.36, .37, .39, 1], m: .85, r: .3 }, Tyre: { color: [.06, .06, .06, 1], m: 0, r: .85 },
-      Brake: { color: [.25, .25, .26, 1], m: .8, r: .4 }, Caliper: { color: [.12, .12, .13, 1], m: .5, r: .4 },
-      Black: { color: [.03, .03, .03, 1], m: .3, r: .4 }, interior: { color: [.03, .03, .03, 1], m: 0, r: .55 }, InteriorDecor: { color: [.08, .08, .085, 1], m: .3, r: .35 },
-      Yoke: { color: [.03, .03, .03, 1], m: 0, r: .5 }, Badge: { color: [.8, .8, .8, 1], m: 1, r: .15 }, Reflector: { color: [.25, 0, 0, 1], m: .3, r: .3 },
-      Seats: { color: [.85, .84, .8, 1], m: 0, r: .55 }, Paint: { color: [.9, .9, .9, 1], m: .1, r: .3 },
-    },
-  },
   mx_2016: {   // Model X (2016–2020) — "TESLA MODEL X (Part 1)" de Number1FanGuy98 (Sketchfab, CC BY 4.0); vem todo preto, com as peças bem separadas por material
     fresh: true,   // materiais novos (sem brilho próprio nem transparências do original), vistos dos dois lados
     drop: ['Color_M08', 'edge_color303030255'],   // avesso de todas as chapas (repete o carro inteiro a preto) e linhas soltas

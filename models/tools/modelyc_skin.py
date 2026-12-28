@@ -6,7 +6,7 @@ import model3_skin as S, modely_skin as Y, modely_lines as K, modelyc_lines as K
 from modelyc_body import F, Ys, YG, Zr, edge, ang, NF, VF, AB, PT, LIP, OM, CAM, AF, AR, AFi, ARi, flare, Zb, WB, TR, LABT, LABB
 S.F, S.flare, Y.F = F, flare, F                                                 # as ferramentas passam a trabalhar sobre esta chapa
 from model3_skin import weld, where, crease, area, flat2, cut, seam, nrm, fnorm, put, skin, wall, back, basis, OUT
-from modely_skin import sfx, grid, path, paredes, sp, xz, ZS, HX
+from modely_skin import sfx, forro, grid, path, paredes, sp, xz, ZS, HX
 
 LB = Line([(-.02, .2465), (.10, .2470), (.275, .2500), (.42, .2540), (.55, .2555), (.66, .2550), (.86, .2540), (.96, .2540), (1.05, .2555), (1.3, .2555)], mono=True)          # beira de cima do lábio preto da frente (ang, z)
 XJL = Line([(0, -1.3936), (.1, -1.3919), (.2, -1.3871), (.3, -1.3793), (.4, -1.3690), (.5, -1.3568), (.53, -1.3505), (.548, -1.3425), (.567, -1.3350), (.585, -1.3275), (.612, -1.3150)], mono=True)               # junta entre o tejadilho e o vidro da mala, por largura: uma linha só, do meio do vidro à moldura das janelas (Diogo, 27/12/2026)
@@ -52,9 +52,9 @@ def build(h=.027):
     cowl = [(1.215, 0), (1.213, .12), (1.207, .24), (1.196, .36), (1.177, .48), (1.144, .60), (1.108, .67)]; CIMO = np.concatenate([sp(cowl), sp([(1.085, .698)] + rail + [(-2.223, 0)]), [(-2.223, -.2), (1.215, -.2)]]); Wt, B, j = cut(B, flat2(CIMO, (0, 1), lambda V: V[:, 2] > 1.0), .0015, 1); J.append(j)
     dc = lambda V: dist(V[:, :2], CIMO, True); XJ = lambda V: XJL(np.abs(V[:, 1]))
     a, r, _ = cut(Wt, lambda V: np.maximum(HX(V[:, 1]) + .060 - V[:, 0], .034 + .050 * step(1.02, 1.17, V[:, 0]) - dc(V)), 0, 1); skin(a, 'Glass', 'Glass', -.0005, 0)
-    j, r = split(refine(r, where(lambda V: np.abs(V[:, 0] - .21) < .06, lambda V: V[:, 0] - HX(V[:, 1])), F, 2, .006), where(lambda V: np.abs(V[:, 0] - .21) < .06, lambda V: np.abs(V[:, 0] - HX(V[:, 1])) - .0022), F); skin(j, 'Fumado', 'Fumado', .0022, 0)
+    hm = lambda V: np.abs(V[:, 0] - .21) < .06; j, r = split(crease(refine(r, where(hm, lambda V: V[:, 0] - HX(V[:, 1])), F, 2, .006), lambda V: V[:, 0] - HX(V[:, 1]), hm, 1, .004), where(lambda V: np.abs(V[:, 0] - .21) < .06, lambda V: np.abs(V[:, 0] - HX(V[:, 1])) - .0022), F); skin(j, 'Fumado', 'Fumado', .0022, 0)
     a, r, _ = cut(r, lambda V: np.maximum(np.maximum(V[:, 0] - HX(V[:, 1]) + .014, XJ(V) + .012 - V[:, 0]), .030 - dc(V)), 0, 1); skin(a, 'GlassRoof', 'GlassRoof', 0, 0)
-    jm = lambda V: np.abs(V[:, 0] + 1.39) < .10; j, r = split(refine(r, where(jm, lambda V: V[:, 0] - XJ(V)), F, 2, .006), where(jm, lambda V: np.abs(V[:, 0] - XJ(V)) - .0022), F); skin(j, 'Fumado', 'Fumado', .0022, 0)
+    jm = lambda V: np.abs(V[:, 0] + 1.39) < .10; j, r = split(crease(refine(r, where(jm, lambda V: V[:, 0] - XJ(V)), F, 2, .006), lambda V: V[:, 0] - XJ(V), jm, 1, .004), where(jm, lambda V: np.abs(V[:, 0] - XJ(V)) - .0022), F); skin(j, 'Fumado', 'Fumado', .0022, 0)
     a, r, _ = cut(r, lambda V: np.maximum(V[:, 0] - XJ(V) + .012, .030 + .022 * step(-1.9, -2.15, V[:, 0]) - dc(V)), 0, 1); skin(a, 'GlassRoof', 'GlassRoof', 0, 0)
     skin(r, 'Gloss', 'Gloss', 0, .0315, ('Ceu', .030))
     # capô: acaba numa curva larga perto do nariz, com um risco do canto até ao farol
@@ -105,8 +105,7 @@ def build(h=.027):
     _, I = split(B, lambda V: V[:, 2] - np.where(V[:, 0] > -1.95, .94, 1.12), F); I, _ = split(I, lambda V: V[:, 0] - 1.06, F); _, I = split(I, lambda V: V[:, 0] + 2.24, F); lo, hi = split(I, lambda V: V[:, 2] - np.interp(V[:, 0], [-2.3, -1.7, -1.3, -.3, .6, .9, 1.06], [1.20, 1.19, 1.165, 1.095, 1.045, 1.03, 1.03]), F); skin(lo, 'x', 'x', 0, 0, ('interior', .022)); skin(hi, 'x', 'x', 0, 0, ('Ceu', .022))
     for m in DR + [split(j, lambda V: V[:, 2] - .92, F)[1] for j in J if len(j.F)]: skin(m, 'x', 'x', 0, 0, ('interior', .0215))
     OUT.pop(('x', 'x'), None)
-    for A, cx in ((AFi, WB), (ARi, -WB)):
-        L = sp(A); L = L[L[:, 1] > np.where(L[:, 0] < -1.6, .245, np.where(L[:, 0] < 0, .180, .172))]; L = L + (L - [cx, TR]) * .004; ya = Ys(L[:, 0], L[:, 1]) - .012; yi = .60 if cx > 0 else .672; V = np.concatenate([np.c_[L[:, 0], ya, L[:, 1]], np.c_[L[:, 0], np.full(len(L), yi), L[:, 1]], [[cx, yi, .16]]]); n = len(L); i = np.arange(n - 1); T = np.concatenate([np.stack([i, i + 1, i + n + 1], 1), np.stack([i, i + n + 1, i + n], 1), np.stack([i + n, i + n + 1, np.full(n - 1, 2 * n)], 1)]); put('Under', 'Under', V, T, np.zeros_like(V))
+    for A, cx in ((AFi, WB), (ARi, -WB)): forro(A, cx, .672)          # forro das cavas
     return {k: (lambda o: (np.concatenate([p[0] for p in v]), np.concatenate([p[1] + a for p, a in zip(v, o)]), np.concatenate([p[2] for p in v])))(np.cumsum([0] + [len(p[0]) for p in v])) for k, v in OUT.items()}
 def area_line(L, d, m, w): q = spline(L, 6) @ basis(d); return where(m, lambda V: dist(V @ basis(d), q) - w)
 def lado(V, L, d, far):
