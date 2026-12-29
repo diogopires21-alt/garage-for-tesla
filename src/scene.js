@@ -476,8 +476,9 @@ export class CarScene {
       const { find, F, comp } = islands(o);
       const parts = split(o, (a, b, c) => {
         const cx = (F[a * 3] + F[b * 3] + F[c * 3]) / 3, cy = (F[a * 3 + 1] + F[b * 3 + 1] + F[c * 3 + 1]) / 3, cz = (F[a * 3 + 2] + F[b * 3 + 2] + F[c * 3 + 2]) / 3;
-        if (cx < (this.opts.seatMin || .14) || cx > .84 || cy < .2) return null;   // fora do habitáculo (no Model 3 2024+ o mesmo material tem partes dos faróis)
-        const ib = comp.get(find(a)), front = (ib.lo[0] + ib.hi[0]) / 2 > cut, m = front ? .04 : .08;
+        const ib = comp.get(find(a)), rx = this.opts.seatRow ? (ib.lo[0] + ib.hi[0]) / 2 : cx;   // seatRow: conta a peça inteira (no Model X a ponta do assento da terceira fila acendia com a segunda)
+        if (rx < (this.opts.seatMin || .14) || cx > .84 || cy < .2) return null;   // fora do habitáculo (no Model 3 2024+ o mesmo material tem partes dos faróis)
+        const front = (ib.lo[0] + ib.hi[0]) / 2 > cut, m = front ? .04 : .08;
         const sz = this.opts.seatWhole ? (ib.lo[2] + ib.hi[2]) / 2 : cz;   // seatWhole: cada banco é uma peça só (sem isto, a borda do lugar do meio atrás acendia aos dentes)
         return sz < .5 - m ? (front ? 'fl' : 'rl') : sz > .5 + m ? (front ? 'fr' : 'rr') : null;
       });

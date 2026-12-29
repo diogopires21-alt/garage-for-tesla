@@ -154,6 +154,17 @@ export const MODELS = {
     wheels: { magnetite: 'Magnetite 19″ (2025+)', velarium: 'Velarium 21″ (2025+)', velarium_bare: 'Velarium 21″, {bare}', tempest: 'Tempest 19″ (2021–2025)', arachnid: 'Arachnid 21″ (2021–2025)' }, ambient: true,
     credit: { title: 'Model S (2021+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
+  modelx_palladium: {
+    name: 'Model X (2021+)', file: 'garage-for-tesla-modelx-2021.glb', paint: 'Paint', length: 5.057,
+    // cores: as mesmas do Model S 2021+ (manual de reparação da Tesla, "Model X Palladium"); as antigas que a página também lista ficaram de fora
+    colors: ['pearl_white', 'midnight_silver', 'stealth_grey', 'lunar_silver', 'solid_black', 'deep_blue', 'frost_blue', 'red_multicoat', 'ultra_red'],
+    // modelo nosso, desenhado de raiz (models/tools/modelx.py), com seis lugares; seatMin: a terceira fila não aquece
+    scene: { trimName: null, regions: { door: [.22, .45, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .39, seatMin: .235, seatRow: true, seatWhole: true,
+      anchors: { trunk: [.035, .755, .5], port: [.078, .572, .105] }, wcPortMat: 'RedLens', ambDoors: [-.15, 9, -1.30, -.50],
+      wheelSets: { cyberstream: ['cyberstream', '#5a5d62'], turbine: ['turbine', '#5a5d62'], perihelix: ['perihelix', '#6d7075'], perihelix_bare: ['perihelixbare', '#6d7075'], machina: ['machina', '#66696e'] } },
+    wheels: { cyberstream: 'Cyberstream 20″ (2021–2025)', turbine: 'Turbine 22″ (2021–2025)', perihelix: 'Perihelix 20″ (2025+)', perihelix_bare: 'Perihelix 20″, {bare}', machina: 'Machina 22″ (2025+)' }, ambient: true,
+    credit: { title: 'Model X (2021+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
+  },
   modelx_classic: {
     name: 'Model X (2016–2020)', file: 'garage-for-tesla-modelx-classic.glb', paint: 'Paint', length: 5.037,
     // cores: manual de reparação da Tesla "2015-2020 Model X"; Titanium só 2016–2017
