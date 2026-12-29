@@ -92,7 +92,7 @@ car_model: model3_highland           # model3_highland, model3_classic, modely_j
 color: pearl_white                   # only colours that exist for the chosen model (see below)
 interior: white                      # white or black (white is Zen Grey on the Model Y 2025+)
 theme: auto                          # auto (follow HA), light, dark
-wheels: photon                       # Model 3, Model Y, Model S and Model X (2021+) only, different for each one (see below)
+wheels: photon                       # every model except the Cybertruck, different for each one (see below)
 trim: black                          # Model 3 (2017–2023) only: black or chrome window trim and door handles
 ambient_light: false                 # Model 3 (2024+), Model Y (2025+), Model S (2021+) and Model X (2021+) only: true shows the interior LEDs and adds their colour to the menu
 drive_side: lhd                      # lhd or rhd (right-hand drive: steering wheel, driver's seat and doors on the right)
@@ -121,7 +121,7 @@ Models and colours (only real factory colours for each one):
 | `modely_classic` | Model Y (2020–2024) | `pearl_white`, `midnight_silver`, `stealth_grey`, `quicksilver`, `solid_black`, `deep_blue`, `red_multicoat`, `ultra_red`, `midnight_cherry` |
 | `models_palladium` | Model S (2021+) | `pearl_white`, `midnight_silver`, `stealth_grey`, `lunar_silver`, `solid_black`, `deep_blue`, `frost_blue`, `red_multicoat`, `ultra_red` |
 | `modelx_palladium` | Model X (2021+), six seats | `pearl_white`, `midnight_silver`, `stealth_grey`, `lunar_silver`, `solid_black`, `deep_blue`, `frost_blue`, `red_multicoat`, `ultra_red` |
-| `modelx_classic` | Model X (2016–2020) | `pearl_white`, `midnight_silver`, `silver_metallic`, `titanium`, `solid_black`, `obsidian_black`, `deep_blue`, `red_multicoat` |
+| `modelx_classic` | Model X (2016–2020), six seats | `pearl_white`, `midnight_silver`, `silver_metallic`, `titanium`, `solid_black`, `obsidian_black`, `deep_blue`, `red_multicoat` |
 | `cybertruck` | Cybertruck | `stainless_steel` |
 
 Wheels of the Model 3 (2024+):
@@ -187,6 +187,16 @@ Wheels of the Model X (2021+):
 | `perihelix` | Perihelix 20″ (2025+) |
 | `perihelix_bare` | Perihelix 20″ without the covers |
 | `machina` | Machina 22″ (2025+) |
+
+Wheels of the Model X (2016–2020):
+
+| `wheels` | Wheels |
+|---|---|
+| `slipstream` | Slipstream 20″ (default) |
+| `slipstream_carbon` | Slipstream 20″ Sonic Carbon |
+| `helix` | Helix 20″ |
+| `turbine_silver` | Turbine 22″ |
+| `turbine_black` | Turbine 22″ Onyx Black |
 
 Control keys (for `shortcuts:`, `menu:` and `entities:`): `lock, sentry, valet, climate, defrost, steering_heat, steering_level, seat_fl, seat_fr, seat_rl, seat_rr, charge, charge_port, charge_limit, charge_amps, frunk, trunk, windows, flash, honk, wake, homelink, boombox, keyless`.
 
@@ -270,7 +280,7 @@ The card is free and stays free. If you like it and want to help, the **Donate**
 - Model Y (2020–2024): made from scratch for this card (from Tesla's published dimensions and measurements taken from photos, no parts copied), © 2026 Diogo Pires, [CC BY-NC-ND 4.0](models/LICENSE.md) (no commercial use, no modified versions).
 - Model S (2021+): made from scratch for this card (from Tesla's published dimensions and measurements taken from photos, no parts copied), © 2026 Diogo Pires, [CC BY-NC-ND 4.0](models/LICENSE.md) (no commercial use, no modified versions).
 - Model X (2021+): made from scratch for this card (from Tesla's published dimensions and measurements taken from photos, no parts copied), © 2026 Diogo Pires, [CC BY-NC-ND 4.0](models/LICENSE.md) (no commercial use, no modified versions).
-- Model X (2016–2020): ["TESLA MODEL X (Part 1)"](https://sketchfab.com/3d-models/tesla-model-x-part-1-b69c8d8f607e4822b93eaf277bd36588) by **Number1FanGuy98**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified: new materials and colours (it came all in black), hidden duplicate faces removed and the mesh simplified.
+- Model X (2016–2020): made from scratch for this card (from Tesla's published dimensions and measurements taken from photos, no parts copied), © 2026 Diogo Pires, [CC BY-NC-ND 4.0](models/LICENSE.md) (no commercial use, no modified versions).
 - Cybertruck: made from scratch for this card (from Tesla's published dimensions and measurements taken from photos; seat proportions checked against the "Tesla M3 model" by wintrez that the card used before, no parts copied), © 2026 Diogo Pires, [CC BY-NC-ND 4.0](models/LICENSE.md) (no commercial use, no modified versions).
 
 Other:
@@ -278,7 +288,7 @@ Other:
 - Wall Connector, pedestal and Supercharger V4: made from scratch for this card (from Tesla's published dimensions), © 2026 Diogo Pires, [CC BY-NC-ND 4.0](models/LICENSE.md) (no commercial use, no modified versions).
 - 3D engine: [three.js](https://threejs.org) (MIT).
 - Font for the energy on the floor: [Inter](https://github.com/rsms/inter) Light by The Inter Project Authors, [SIL Open Font License 1.1](third-party/Inter-OFL.txt) (only the characters it needs are embedded).
-- Code: [MIT licence](LICENSE). It does not cover the 3D models or the font: the models made for this card are [CC BY-NC-ND 4.0](models/LICENSE.md), and the models by other people and the font keep their own licences (see [third-party](third-party/README.md)).
+- Code: [MIT licence](LICENSE). It does not cover the 3D models or the font: all the 3D models were made for this card and are [CC BY-NC-ND 4.0](models/LICENSE.md), and the font keeps its own licence (see [third-party](third-party/README.md)).
 
 ## Roadmap
 

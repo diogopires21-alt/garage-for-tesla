@@ -166,13 +166,15 @@ export const MODELS = {
     credit: { title: 'Model X (2021+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   modelx_classic: {
-    name: 'Model X (2016–2020)', file: 'garage-for-tesla-modelx-classic.glb', paint: 'Paint', length: 5.037,
+    name: 'Model X (2016–2020)', file: 'garage-for-tesla-modelx-2016.glb', paint: 'Paint', length: 5.037,
     // cores: manual de reparação da Tesla "2015-2020 Model X"; Titanium só 2016–2017
     colors: ['pearl_white', 'midnight_silver', 'silver_metallic', 'titanium', 'solid_black', 'obsidian_black', 'deep_blue', 'red_multicoat'],
-    // doorTop: a faixa do tejadilho por cima da porta de trás faz parte da porta falcão; seatMin: a terceira fila não aquece
-    scene: { screens: [['portrait', [.5455, .793], [.7040, 1.109], -.111, .112, -.168], ['cluster', [.7225, 1.005], [.7625, 1.106], -.512, -.240]],   // o do centro está um pouco virado para o condutor
-      trimName: null, regions: { door: [.21, .46, .71], frunkX: .72, trunkX: .17, doorMin: 100, hoodY: .5, doorTop: [.2, .46, .85] }, steer: { mat: 'Wheel', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .41, seatMin: .28, seatWhole: true, anchors: { port: [.095, .57, .105], trunk: [.035, .765, .5] }, wcPortMat: 'GlassTail', headGlow: [.925, .495, .18] },
-    credit: { title: 'TESLA MODEL X (Part 1)', author: 'Number1FanGuy98', url: 'https://sketchfab.com/3d-models/tesla-model-x-part-1-b69c8d8f607e4822b93eaf277bd36588', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },
+    // modelo nosso, desenhado de raiz (models/tools/modelxc.py), com seis lugares; seatMin: a terceira fila não aquece
+    scene: { trimName: null, regions: { door: [.22, .45, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .39, seatMin: .235, seatRow: true, seatWhole: true,
+      anchors: { trunk: [.035, .755, .5], port: [.078, .572, .105] }, wcPortMat: 'RedLens',
+      wheelSets: { slipstream: ['slipstream', '#c2c5c9'], slipstream_carbon: ['slipstream', '#4b4c50'], helix: ['helix', '#c2c5c9'], turbine_silver: ['turbinex', '#c2c5c9'], turbine_black: ['turbinex', '#232426'] } },
+    wheels: { slipstream: 'Slipstream 20″', slipstream_carbon: 'Slipstream 20″ Sonic Carbon', helix: 'Helix 20″', turbine_silver: 'Turbine 22″', turbine_black: 'Turbine 22″ Onyx Black' },
+    credit: { title: 'Model X (2016–2020)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   cybertruck: {
     name: 'Cybertruck', file: 'garage-for-tesla-cybertruck.glb', paint: 'Paint', length: 5.645,

@@ -2,20 +2,7 @@
 
 The MIT licence in [`LICENSE`](../LICENSE) covers the code of this project. The material below was made by other people, keeps its own licence and is NOT covered by the MIT licence.
 
-The 3D models made for this card are not here: they are under CC BY-NC-ND 4.0, see [models/LICENSE.md](../models/LICENSE.md).
-
-## 3D car model
-
-- `dist/garage-for-tesla-modelx-classic.glb`: "TESLA MODEL X (Part 1)" by Number1FanGuy98
-  (https://sketchfab.com/3d-models/tesla-model-x-part-1-b69c8d8f607e4822b93eaf277bd36588),
-  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Also modified: new materials and
-  colours (all in black in the original), hidden duplicate faces removed and the mesh simplified.
-
-It was compressed (meshopt/WebP), rotated, and had materials renamed or split
-(lights, seats); the paint and seat colours are changed at runtime.
-
-The same file is kept, before the build, in `src/modelx_classic.glb` (and, encoded, in
-`mock/car-model-modelx_classic.js`), under the same licence.
+The 3D models are not here: all of them were made for this card and are under CC BY-NC-ND 4.0, see [models/LICENSE.md](../models/LICENSE.md).
 
 ## Font
 

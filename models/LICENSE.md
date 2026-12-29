@@ -24,16 +24,16 @@ For anything else, ask first by opening an issue in the repository.
 | Model Y (2020–2024) | `src/modely_classic.glb`, `dist/garage-for-tesla-modely-2020.glb`, `mock/car-model-modely_classic.js` |
 | Model S (2021+) | `src/models_palladium.glb`, `dist/garage-for-tesla-models-2021.glb`, `mock/car-model-models_palladium.js` |
 | Model X (2021+) | `src/modelx_palladium.glb`, `dist/garage-for-tesla-modelx-2021.glb`, `mock/car-model-modelx_palladium.js` |
+| Model X (2016–2020) | `src/modelx_classic.glb`, `dist/garage-for-tesla-modelx-2016.glb`, `mock/car-model-modelx_classic.js` |
 | Cybertruck | `src/cybertruck.glb`, `dist/garage-for-tesla-cybertruck.glb`, `mock/car-model-cybertruck.js` |
 | Wall Connector and pedestal | `src/wallconnector.glb`, `dist/garage-for-tesla-wallconnector.glb`, `mock/wc-model.js` |
 | Supercharger V4 | `src/supercharger.glb`, `dist/garage-for-tesla-supercharger.glb`, `mock/sc-model.js` |
 
 It also covers the files that draw these models, in `models/tools/`: `kit.py`, `surf.py`, `lettering.py`, `cybertruck.py`,
 `model3*.py`, `modely*.py`, `modely_tab.json`, `modelyc_tab.json`, `models.py`, `models_*.py`, `models_tab.json`, `models_arc.json`,
-`modelx.py`, `modelx_*.py`, `modelx_tab.json`, `modelx_arc.json`,
+`modelx.py`, `modelx_*.py`, `modelx_tab.json`, `modelx_arc.json`, `modelxc.py`, `modelxc_*.py`, `modelxc_tab.json`,
 `wallconnector*.py` and `supercharger.py`.
 
 It applies to these files as they are in this repository from the commit that added this page on.
 
-The models made by other people keep their own licences: see [third-party](../third-party/README.md).
 Tesla, the car names and the car designs belong to Tesla, Inc.; this licence gives no rights over them.

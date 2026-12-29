@@ -34,6 +34,11 @@ FT, FB = K.farol_t, K.farol_c[::-1][1:] + K.farol_b[::-1][1:-1]
 FAROL = np.concatenate([sp(FT)[:-1], sp([FT[-1]] + FB + [FT[0]])[:-1]])
 LAMP = np.concatenate([sp(K.farolim_t)[:-1], np.array([K.farolim_t[-1], K.lam_f[1], K.lam_f[2]]), sp(K.farolim_i[::-1][1:-1] + [K.farolim_b[-1]])[:-1], sp(K.farolim_b[::-1][:-1] + [K.farolim_t[0]])[:-1]])
 
+# o que muda entre os dois carros (o de 2016–2020, modelxc_skin.py, troca isto)
+MF, MP, MC, MB = 'Friso', 'Friso', 'Gloss', 'Gloss'                              # frisos das janelas, puxadores, câmara do guarda-lamas e barra de trás
+CANEL, CREFL = (0, 10, 11, 18, 20, 21), (0, 1, 2, 3)                              # cantos vivos da luz em C e do refletor dos farolins
+PONTA, VIDRO, EXTRA = .040, None, None                                           # painel preto na ponta de trás das janelas; contorno próprio do vidro; malha mais fina noutras zonas
+
 def fim(k, x):
     """altura a que acaba a moldura da roda: do lado da embaladeira vai até ao fundo dela"""
     c = (WB, -WB)[k]; return np.where((x < c) if k == 0 else (x > c), .180, .198 if k == 0 else .222)
@@ -58,6 +63,7 @@ def build(h=.027):
     from modelx_body import grelha
     B = refine(B, where(lambda V: (V[:, 0] > 2.15) & (V[:, 2] > .29) & (V[:, 2] < .46) & (V[:, 1] < .64), lambda V: np.maximum(np.abs(grelha(ay(V), V[:, 2]) - .017) - .022, 0)), F, 2, .0065)
     B = refine(B, where(lambda V: (V[:, 0] < -2.3) & (V[:, 2] > .74) & (V[:, 2] < 1.06) & (V[:, 1] < .48), lambda V: np.maximum(np.abs(placa(ay(V), V[:, 2]) - .02) - .026, 0)), F, 2, .0065)
+    if EXTRA: B = EXTRA(B)
     side = lambda V: V[:, 1] > .50; J = []; DR = []
     # cavas das rodas: moldura de plástico à volta da abertura
     for k, n in ((0, 'cava_f'), (1, 'cava_r')):
@@ -66,9 +72,9 @@ def build(h=.027):
     # vidros dos lados, com o friso preto à volta
     T_, U_ = xz(K.dlo_t), [(1.030, 1.0225), (.930, 1.0265), (.720, 1.0370)] + xz(K.dlo_b)[1:]; U_ = U_[::-1]; DLO = np.concatenate([sp(T_)[:-1], sp([T_[-1]] + U_[1:] + [T_[0]])[:-1]]); W, B, j = cut(B, flat2(DLO, (0, 2), side), .0012, 1); J.append(j)
     dw = lambda V: dist(V[:, [0, 2]], DLO, True); LBx = sp([T_[-1]] + U_[1:]); db = lambda V: dist(V[:, [0, 2]], LBx); fw = lambda V: .0150 + .0080 * step(.045, .020, db(V)) * step(.95, .75, V[:, 0])
-    fr_, W, _ = cut(W, lambda V: dw(V) - fw(V), 0, 1); skin(fr_, 'Friso', 'Friso', .0020, .010); skin(fr_, 'Ceu', 'Ceu', -.030, 0)
+    vd = (lambda V: np.minimum(dw(V) - fw(V), VIDRO(V))) if VIDRO else lambda V: dw(V) - fw(V); fr_, W, _ = cut(W, vd, 0, 2 if VIDRO else 1); skin(fr_, MF, MF, .0020, .010); skin(fr_, 'Ceu', 'Ceu', -.030, 0)
     bar = lambda L, V: L[0][0] + (L[1][0] - L[0][0]) * (V[:, 2] - L[0][2]) / (L[1][2] - L[0][2]); P1, P2, P3, P4, P5, VE = [lambda V, L=L: bar(L, V) for L in (K.p1, K.p2, K.p3, K.p4, K.p5, K.vela)]
-    fe = lambda V: fw(V) + .006 + .040 * step(-1.72, -1.86, V[:, 0])                                   # a ponta de trás é um painel preto, sem vidro
+    fe = lambda V: dw(V) - vd(V) + .006 + PONTA * step(-1.72, -1.86, V[:, 0])                                   # a ponta de trás é um painel preto, sem vidro
     def pane(lo, hi): return lambda V: np.maximum(fe(V) - dw(V), np.maximum(lo(V) - V[:, 0] if lo else -9, V[:, 0] - hi(V) if hi else -9))
     rest = W
     for lo, hi in ((lambda V: VE(V) + .008, None), (lambda V: P1(V) + .004, lambda V: VE(V) - .010), (lambda V: P4(V) + .010, lambda V: P3(V) - .006), (lambda V: P5(V) + .004, lambda V: P4(V) - .008), (None, lambda V: P5(V) - .004)): a, rest, _ = cut(rest, pane(lo, hi), 0, 1); skin(a, 'Glass', 'Glass', -.0035, 0)
@@ -106,10 +112,10 @@ def build(h=.027):
     f1 = np.concatenate([[(.85, 1.09)], sp(PF_[:-1] + [zs(PF_[-1][0])])[:-1], [zs(x) for x in np.linspace(PF_[-1][0], PB_[-1][0], 12)], sp(PB_[:-1] + [zs(PB_[-1][0])])[::-1][1:], [(-.300, 1.16), (.30, 1.12)]])
     f2 = np.concatenate([[(-1.50, 1.25)], sp(PT_), [(-1.44, .80), (-1.30, .60), (-1.02, float(ZS(-1.0)) - .001)], [zs(x) for x in np.linspace(-1.0, PB_[-1][0], 10)], sp(PB_[:-1] + [zs(PB_[-1][0])])[::-1][1:], [(-.300, 1.16), (-.80, 1.20)]])
     for f, n, h_ in ((f1, 'front', K.pux_f), (f2, 'rear', K.pux_t)):
-        a, B, j = cut(B, flat2(f, (0, 2), side)); J.append(j); k, a, j2 = cut(a, flat2(np.array(xz(h_)), (0, 2), side), .0010, 2); J.append(j2); skin(k, 'Friso', 'Friso', .0012, .006); skin(a, (f'Paint_{n}L', f'Paint_{n}R'), 'Paint'); DR.append(split(a, lambda V: V[:, 2] - .95, F)[1])
+        a, B, j = cut(B, flat2(f, (0, 2), side)); J.append(j); k, a, j2 = cut(a, flat2(np.array(xz(h_)), (0, 2), side), .0010, 2); J.append(j2); skin(k, MP, MP, .0012, .006); skin(a, (f'Paint_{n}L', f'Paint_{n}R'), 'Paint'); DR.append(split(a, lambda V: V[:, 2] - .95, F)[1])
     q1, q2 = xz(K.porta_bc), xz(K.porta_tc); fx = flat2(np.array([(q1[0][0] - .004, 1.80)] + q1 + [(q1[-1][0] + .004, 1.52), (q2[-1][0], 1.40)] + q2[::-1] + [(q2[0][0] + .002, 1.80)]), (0, 2), lambda V: (V[:, 2] > 1.36) & (V[:, 1] > .45)); a, B, j = cut(B, fx); J.append(j); skin(a, ('Paint_rearL', 'Paint_rearR'), 'Paint'); DR.append(a)
     # câmara do guarda-lamas
-    a, B, j = cut(B, flat2(np.array(xz(K.camara)), (0, 2), side), .001, 2); J.append(j); skin(a, 'Gloss', 'Gloss', .0015, .010)
+    a, B, j = cut(B, flat2(np.array(xz(K.camara)), (0, 2), side), .001, 2); J.append(j); skin(a, MC, MC, .0015, .010)
     farolins(B, J); B = farolins.B
     # juntas: guarda-lamas da frente, mala, para-choques de trás
     ML = ate_meio(K.mala_l); tj = K.tras_j[:-1] + [ML[int(np.argmin(np.linalg.norm(np.array(ML) - np.array(K.tras_j[-1]), axis=1)))]]; mv = [MALA[-1], tuple(LAMP[int(np.argmin(np.linalg.norm(LAMP - np.array(K.mala_v[-1]), axis=1)))])]
@@ -141,12 +147,12 @@ def modulos():
         grid(np.array([anel(1.0, .0003), anel(.985, .0010), anel(.955, .0010), anel(.94, .0004)]), 'Reflector', 'Reflector', (.7, .6, .3)); grid(np.array([anel(k, h) for k, h in ((.94, .0004), (.80, .0009), (.50, .0014), (.20, .0016), (.01, .0016))]), 'Fumado', 'Fumado', (.7, .6, .3))
 def farolins(B, J):
     """barra preta com as letras, peça saída por cima da chapa que acaba em bico sobre o farolim; farolim em duas peças (guarda-lamas e tampa) com a luz em C e o refletor na ponta"""
-    ys = np.r_[np.linspace(0, .42, 43), .42 + (BPT[0] - .42) * np.sin(np.linspace(0, np.pi / 2, 30))[1:]]; grid(np.array([np.stack([barra_p(y, u, o) for y in ys]) for u, o in BSEC]), 'Gloss', 'Gloss', (-1, 0, .1))
-    for i in (-2, -1): V, T, N = OUT[('Gloss', 'Gloss')][i]; N = N.copy(); m = np.abs(V[:, 1]) > .556; N[m] = np.array([-.93, 0, -.10]) + np.sign(V[m][:, 1:2]) * [0, .35, 0]; OUT[('Gloss', 'Gloss')][i] = (V, T, N)          # no bico as normais ao acaso davam um brilho
+    ys = np.r_[np.linspace(0, .42, 43), .42 + (BPT[0] - .42) * np.sin(np.linspace(0, np.pi / 2, 30))[1:]]; grid(np.array([np.stack([barra_p(y, u, o) for y in ys]) for u, o in BSEC]), MB, MB, (-1, 0, .1))
+    for i in (-2, -1): V, T, N = OUT[(MB, MB)][i]; N = N.copy(); m = np.abs(V[:, 1]) > .556; N[m] = np.array([-.93, 0, -.10]) + np.sign(V[m][:, 1:2]) * [0, .35, 0]; OUT[(MB, MB)][i] = (V, T, N)          # no bico as normais ao acaso davam um brilho
     tm = lambda V: (V[:, 0] < -1.98) & (V[:, 1] > .30) & (V[:, 2] > .86) & (V[:, 2] < 1.18); ar = lambda L, c=(): area(sp(L, closed=True, corners=c), TD, tm); E = basis(TD); a, B, j = cut(B, area(LAMP, TD, tm), .0012, 2); J.append(j); T0 = a
     q = sp(K.div1) @ E; k, a, _ = cut(a, where(tm, lambda V: dist(V @ E, q) - .0030), 0, 3); skin(k, 'Under', 'Under', -.0035, 0)
-    led, a, _ = cut(a, ar(K.anel, (0, 10, 11, 18, 20, 21)), 0, 2); skin(led, 'TailLight', 'TailLight', -.0050, .005)
-    rf, a, _ = cut(a, ar(K.refl, (0, 1, 2, 3)), 0, 1); skin(rf, 'RedLens', 'RedLens', -.0012, .002); skin(a, 'Lamp', 'Lamp', -.0004, .008, None, 'Under'); back(T0, .030, 'Under')
+    led, a, _ = cut(a, ar(K.anel, CANEL), 0, 2); skin(led, 'TailLight', 'TailLight', -.0050, .005)
+    rf, a, _ = cut(a, ar(K.refl, CREFL), 0, 1); skin(rf, 'RedLens', 'RedLens', -.0012, .002); skin(a, 'Lamp', 'Lamp', -.0004, .008, None, 'Under'); back(T0, .030, 'Under')
     for L in (K.risco1, K.risco2): L = project(F, np.array(L), 4); q = project(F, path(L, 24), 4); n = nrm(q); up = np.array([0, 0, .0030]); grid(np.array([q + n * .0010 + up, q + n * .0018, q + n * .0010 - up]), 'Clear', 'Clear', (-1, .5, 0))
     farolins.B = B
 def traseira(B):
