@@ -23,6 +23,7 @@ OUT = os.path.abspath(sys.argv[1])
 for a in (('Paint', '#e8eaec', .3), ('Cladding', '#484a4d', .60, 0, 1, True), ('Plastic', '#45474a', .62, 0, 1, True), ('Friso', '#1c1d1f', .38, 0, 1, True), ('Gap', '#141415', .9, 0, 1, True), ('Fumado', '#1b1c20', .45, 0, 1, True), ('Lens', '#c8ccd2', .03, 0, .10, True), ('Clear', '#a4a8ae', .16, .4, 1, True), ('Reflector', '#6a6d72', .22, .7, 1, True), ('Fundo', '#0b0b0d', .50, 0, 1, True), ('Boca', '#08080a', .24, 0, 1, True), ('Emblem', '#e2e4e7', .24, .45), ('EmblemDark', '#17181a', .35), ('Gloss', '#060607', .12, 0, 1, True), ('Lamp', '#101114', .12, 0, 1, True), ('Under', '#0b0b0c', .9, 0, 1, True), ('Glass', '#0a0d0f', .04, 0, .30, True), ('GlassRoof', '#050607', .05, 0, .88, True),
           ('Tyre', '#2b2b2d', .72), ('Rim', '#4c4e52', .46, .25, 1, True), ('RimDark', '#34363a', .5, .2, 1, True), ('RimCover', '#4b4e53', .40, .45, 1, True), ('RimCap', '#1d1e21', .44, 0, 1, True), ('RimBlack', '#1c1d1f', .34, 0, 1, True), ('RimBarrel', '#1b1c1e', .8, .1, 1, True), ('RimFace', '#6d7075', .34, .6, 1, True), ('RimEdge', '#8d9096', .34, .55), ('RimEdge2', '#7f8287', .30, .55, 1, True), ('DiscDark', '#3b3d40', .5, .5), ('Disc', '#a3a6aa', .42, .6), ('Caliper', '#232427', .42), ('CaliperGrey', '#2b2c2f', .45, .2), ('Chrome', '#c4c6c8', .2, 1), ('HeadLight', '#dfe3ea', .18), ('TailLight', '#7a1015', .14), ('RedLens', '#7d0b10', .15), ('Seats', '#d8d5ce', .55), ('Pele', '#d8d5ce', .55, 0, 1, True), ('Painel', '#d8d5ce', .6, 0, 1, True), ('SeatsInsert', '#c9c6bf', .85), ('Ceu', '#262628', .95, 0, 1, True), ('Nogueira', '#4b3022', .55, 0, 1, True),
           ('interior', '#1f2022', .75, 0, 1, True), ('InteriorDecor', '#3a3b3e', .8), ('Trama', '#2c2d30', .95, 0, 1, True), ('Yoke', '#161719', .5), ('Ambient', '#26272a', .4), ('Screen', '#07080a', .12), ('Strip', '#c9ccd0', .35)): mat(*a)
+import camaras                                                                             # regista os materiais das câmaras, usados também pela chapa
 MATS['Piping'] = MATS['Seats']
 
 def pele():
@@ -274,6 +275,10 @@ def steer():
     for t, w, h, dz in ((.026, .052, .040, 0), (.040, .072, .054, -.004), (.110, .074, .058, -.008), (.150, .062, .050, -.006), (.270, .056, .046, .010)): C.append([tuple(M @ Vector((t, w * math.copysign(abs(math.cos(a)) ** .5, math.cos(a)), dz + h * math.copysign(abs(math.sin(a)) ** .5, math.sin(a))))) for a in [2 * math.pi * k / 24 for k in range(24)]])
     loft(C, 'interior', 'interior', ang=35)
 steer()
+# ---- câmaras: guarda-lamas, pilar do meio e trás (camaras.py; pedido do Diogo, 31/12/2026)
+import model3_skin as _S
+def onskin(x, y, z): p = project(F, np.array([[x, y, z]], float), 6); return Vector(p[0]), Vector(nrm(p)[0])
+camaras.lateral(onskin, _S.Lateral(np.array(modelx_skin.xz(modelx_skin.K.camara)), modelx_skin.CANTOS_CAM)); camaras.pilar(onskin, -0.284, -0.3426, 1.434, 0.78); camaras.tras(onskin, -2.55, .090, 1.0240)
 # ---- caixa das câmaras e espelho de dentro
 gz = lambda x, y: float(Zr(np.array([x]), np.array([y]))[0]); C_ = .150
 CAM = [(.245, .046, .050), (.280, .048, .058), (.325, .057, .057), (.375, .072, .044), (.420, .087, .026), (.448, .087, .010), (.462, .066, .001)]        # x, meia largura, altura

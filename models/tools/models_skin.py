@@ -8,6 +8,7 @@ S.F, S.flare, Y.F = F, arco, F                                                  
 from model3_skin import weld, where, crease, area, flat2, cut, seam, nrm, fnorm, put, skin, wall, back, basis, OUT
 from modely_skin import sfx, lado, grid, path, paredes, sp, xz
 yz = lambda L: [(p[1], p[2]) for p in L]
+CANTOS_CAM = [(1.1685, .7559), (.9832, .7692), (1.0990, .7070)]          # câmara do guarda-lamas: frente em cima, trás, baixo
 def meio(L, i=-1):
     """põe a ponta da linha exatamente no meio do carro"""
     L = [tuple(p) for p in L]; L[i] = (L[i][0], 0., L[i][2]); return L
@@ -98,7 +99,7 @@ def build(h=.027):
     for f, n, h_ in ((f1, 'front', K.pux_f), (f2, 'rear', K.pux_t)):
         a, B, j = cut(B, flat2(f, (0, 2), side)); J.append(j); k, a, j2 = cut(a, flat2(sp(xz(h_), closed=True, corners=(0, 4)), (0, 2), side), .0010, 2); J.append(j2); skin(k, 'Friso', 'Friso', .0012, .006); skin(a, (f'Paint_{n}L', f'Paint_{n}R'), 'Paint'); DR.append(split(a, lambda V: V[:, 2] - .84, F)[1])
     # câmara do guarda-lamas
-    a, B, j = cut(B, flat2(sp(xz(K.camara), closed=True, corners=(0, 2, 4)), (0, 2), side), .001, 2); J.append(j); skin(a, 'Gloss', 'Gloss', .0015, .010)
+    a, B, j = cut(B, flat2(sp(xz(K.camara), closed=True, corners=(0, 2, 4)), (0, 2), side), .001, 2); J.append(j); S.camara(a, S.Lateral(sp(xz(K.camara), closed=True, corners=(0, 2, 4)), CANTOS_CAM))
     farolins(B, J); B = farolins.B
     # juntas: sob o para-lamas da frente, soleira fora das portas, mala, para-choques de trás
     so = lambda a, b: [(x, .93, float(ZS(x))) for x in np.linspace(a, b, 8)]; tj = K.tras2[:-1] + [K.mala_l[int(np.argmin(np.linalg.norm(np.array(K.mala_l) - np.array(K.tras2[-1]), axis=1)))]]

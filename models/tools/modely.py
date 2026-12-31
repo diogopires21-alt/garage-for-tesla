@@ -19,13 +19,19 @@ from model3_skin import nrm
 from modely_skin import sfx
 OUT = os.path.abspath(sys.argv[1])
 
-for a in (('Paint', '#e8eaec', .3), ('Cladding', '#484a4d', .60, 0, 1, True), ('Plastic', '#45474a', .62, 0, 1, True), ('Friso', '#1c1d1f', .38, 0, 1, True), ('Gap', '#141415', .9, 0, 1, True), ('Fumado', '#1b1c20', .45, 0, 1, True), ('Lens', '#c8ccd2', .03, 0, .10, True), ('Clear', '#8d9197', .16), ('Calha', '#85888e', .60), ('Reflector', '#4a4d52', .25, .7, 1, True), ('Emblem', '#8b8e94', .25, .85), ('EmblemDark', '#17181a', .35), ('Gloss', '#060607', .12, 0, 1, True), ('Lamp', '#101114', .12, 0, 1, True), ('Under', '#0b0b0c', .9, 0, 1, True), ('Glass', '#0a0d0f', .04, 0, .30, True), ('GlassRoof', '#050607', .05, 0, .88, True),
+for a in (('Paint', '#e8eaec', .3), ('Cladding', '#484a4d', .60, 0, 1, True), ('Plastic', '#45474a', .62, 0, 1, True), ('Friso', '#1c1d1f', .38, 0, 1, True), ('Gap', '#141415', .9, 0, 1, True), ('Fumado', '#1b1c20', .45, 0, 1, True), ('Lens', '#c8ccd2', .03, 0, .10, True), ('Clear', '#8d9197', .16), ('Calha', '#85888e', .60), ('Reflector', '#4a4d52', .25, .7, 1, True), ('Emblem', '#17181a', .35), ('Costura', '#aaa59d', .9, 0, 1, True), ('Cinto', '#232426', .85, 0, 1, True), ('EmblemDark', '#17181a', .35), ('Gloss', '#060607', .12, 0, 1, True), ('Lamp', '#101114', .12, 0, 1, True), ('Under', '#0b0b0c', .9, 0, 1, True), ('Glass', '#0a0d0f', .04, 0, .30, True), ('GlassRoof', '#050607', .05, 0, .88, True),
           ('Tyre', '#2b2b2d', .72), ('Rim', '#4c4e52', .46, .25, 1, True), ('RimDark', '#34363a', .5, .2, 1, True), ('RimBlack', '#1c1d1f', .34, 0, 1, True), ('RimBarrel', '#1b1c1e', .8, .1, 1, True), ('RimFace', '#b9bcc1', .34, .6, 1, True), ('RimEdge', '#8d9096', .34, .55), ('DiscDark', '#3b3d40', .5, .5), ('Disc', '#a3a6aa', .42, .6), ('Caliper', '#c4141c', .3), ('CaliperGrey', '#8c8f94', .45, .4), ('Chrome', '#c4c6c8', .2, 1), ('HeadLight', '#dfe3ea', .18), ('TailLight', '#2c2f33', .10), ('RedLens', '#7d0b10', .15), ('Seats', '#d8d5ce', .55), ('Pele', '#d8d5ce', .55, 0, 1, True), ('Tampa', '#2b2b2d', .42, 0, 1, True), ('Painel', '#d8d5ce', .6, 0, 1, True), ('SeatsInsert', '#c9c6bf', .85),
           ('interior', '#1f2022', .75, 0, 1, True), ('InteriorDecor', '#3a3b3e', .8), ('Tecido', '#968c83', .95), ('Yoke', '#161719', .5), ('Ambient', '#26272a', .4), ('Screen', '#07080a', .12), ('Strip', '#c9ccd0', .35)): mat(*a)
+import camaras                                                                             # regista os materiais das câmaras, usados também pela chapa
 MATS['Piping'] = MATS['Seats']
 
 # ---------------------------------------------------------------- chapa, vidros e luzes
-for (n, m), (V, T, N) in modely_skin.build().items():
+def pele():
+    """peças da chapa; com MY_PELE=ficheiro guarda-as e só as refaz quando os ficheiros do desenho mudam"""
+    import pickle; f = os.environ.get('MY_PELE'); d = os.path.dirname(os.path.abspath(__file__)); src = [os.path.join(d, n) for n in ('modely_skin.py', 'modely_body.py', 'modely_lines.py', 'modely_tab.json', 'surf.py', 'model3_skin.py')]
+    if f and os.path.exists(f) and os.path.getmtime(f) > max(map(os.path.getmtime, src)): return pickle.load(open(f, 'rb'))
+    R = modely_skin.build(); f and pickle.dump(R, open(f, 'wb')); return R
+for (n, m), (V, T, N) in pele().items():
     f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); ok = np.linalg.norm(f, axis=1) > 1e-11; T, f = T[ok], f[ok]
     z = np.linalg.norm(N, axis=1) < .5                                               # peças sem normais (forros): as da face
     if z.any(): k = np.zeros_like(N); f_ = f / np.linalg.norm(f, axis=1, keepdims=True); [np.add.at(k, T[:, i], f_) for i in range(3)]; N = np.where(z[:, None], k, N)
@@ -57,7 +63,7 @@ for k, ch in enumerate('TESLA'):
     for g in glyphs(.20)[ch]:
         q = [(g[1], g[2]), (g[3], g[2]), (g[3], g[4]), (g[1], g[4])] if g[0] == 'r' else list(g[1:]); lo, up = [], []
         for u, v in q: y, z = yc + (.5 - u) * w, 1.0165 + v * h; x = float(sfx(np.array([y]), np.array([z]), -1)[0]) + dep(z); lo.append((x + .001, y, z)); up.append((x - .0024, y, z))
-        solid(up + lo, [[0, 1, 2, 3], [7, 6, 5, 4]] + [[i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i] for i in range(4)], 'EmblemDark', 'EmblemDark')
+        solid(up + lo, [[0, 1, 2, 3], [7, 6, 5, 4]] + [[i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i] for i in range(4)], 'Emblem', 'Emblem')
 
 # ---------------------------------------------------------------- fundo do carro
 FL = .335
@@ -97,41 +103,17 @@ for s in (1, -1):                                                               
         loft(SEC, 'Pele', 'Pele', ss=1)
         fa, fb = (.50, .63) if front else (.56, .63); y0 = wall(X(fa), .81); solid([(X(f), s * (y0 - o), z) for z in (.8095, .8165) for f, o in ((fa, .018), (fb, .030), (fb, .062), (fa, .062))], [[0, 1, 2, 3], [7, 6, 5, 4]] + [[i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i] for i in range(4)], 'Gloss', 'Gloss', .002)          # botões dos vidros
 
-# ---- bancos: a mesma construção dos nossos Model 3, à altura do Model Y (medida pelos encostos de cabeça nas fotografias)
-def pad3(*a, **k): return pad(*a, piping=False, **k)
-def head3(P, tilt, y, secs, e=.55):
-    """encosto de cabeça liso: secções (altura, meia largura, meia espessura, avanço) de cantos redondos, alisadas"""
-    c, s = math.cos(tilt), math.sin(tilt); R = []
-    for h, w, d, f in secs:
-        r = []
-        for k in range(16): a = 2 * math.pi * k / 16; u, v = math.cos(a), math.sin(a); X = f + d * math.copysign(abs(u) ** e, u); r.append((P[0] + X * c - h * s, y + w * math.copysign(abs(v) ** e, v), P[1] + h * c + X * s))
-        R.append(r)
-    loft(R, 'Seats', 'Seats', ss=1)
-def front_seat(x, y):
-    z0 = .505
-    pad3([(0, .250, .016, .140, .040, .180, .020, -.02), (.25, .262, .016, .160, .044, .176, .032, -.01), (.55, .264, .016, .168, .046, .172, .026, -.01), (.78, .260, .016, .166, .042, .180, .010, -.01), (.90, .254, .016, .150, .040, .180, .004, -.02), (.965, .248, .016, .125, .038, .178, .001, -.035), (1, .240, .016, .095, .036, .172, 0, -.05)],
-         flat(x - .03, x + .53, z0), y, seams=(.42, .74), n=15)
-    pad3([(0, .236, .018, .058, .050, .150, .032, .095), (.12, .256, .019, .076, .054, .150, .046, .11), (.32, .268, .020, .080, .056, .140, .050, .108), (.52, .254, .019, .068, .054, .110, .040, .100), (.68, .228, .018, .055, .050, .085, .026, .090), (.80, .200, .017, .045, .046, .080, .010, .082), (.90, .172, .016, .036, .040, .078, .003, .074), (.96, .150, .015, .027, .036, .072, .001, .066), (1, .130, .013, .012, .030, .064, 0, .052)],
-         spine([(0, x - .06, z0 + .10), (.40, x - .13, z0 + .35), (.75, x - .19, z0 + .565), (1, x - .222, z0 + .70)]), y, seams=(.66,), n=17)
-    head3((x - .222, z0 + .660), math.radians(6), y, [(-.02, .085, .022, 0), (-.012, .112, .036, 0), (.03, .130, .050, .002), (.09, .134, .056, .006), (.15, .124, .053, .008), (.205, .106, .046, .006), (.242, .088, .036, .002), (.258, .070, .022, -.002), (.262, .035, .010, -.002)])
-    box(x + .0, x + .44, y - .19, y + .19, FL, z0 + .05, 'interior', 'interior', .015)
-    so = 1 if y > 0 else -1
-    prism([(x - .03, z0 + .05), (x + .48, z0 + .065), (x + .44, z0 - .045), (x + .01, z0 - .055)], y + so * .226, y + so * .252, 'interior', 'interior', .008)
-SX = -.115
-for y in (.37, -.37): front_seat(SX, y)
-
+# ---- bancos: os do nosso Model 3 (2024+), à altura do Model Y (medida pelos encostos de cabeça nas fotografias); pedido do Diogo, 31/12/2026
+import bancos
+SX = -.115; bancos.frente_par(SX, .505, FL)
 RX, RZ = -1.045, .495                                                                         # banco de trás: três lugares, o do meio liso
-rear_line = spine([(0, RX + .0, RZ + .10), (.5, RX - .055, RZ + .39), (1, RX - .100, RZ + .640)])
-for y in (.405, -.405):
-    pad3([(0, .240, .014, .138, .03, .180, .012, -.02), (.30, .247, .014, .160, .03, .186, .024, -.01), (.60, .247, .014, .168, .03, .196, .020, -.01), (.80, .244, .014, .158, .03, .200, .006, -.01), (.91, .240, .014, .142, .03, .196, .002, -.03), (.97, .236, .014, .117, .03, .190, 0, -.045), (1, .230, .014, .090, .03, .184, 0, -.06)], flat(RX - .02, RX + .485, RZ), y, seams=(.36, .70), n=14)
-    pad3([(0, .234, .034, .050, .014, .176, .024, .06), (.14, .250, .038, .062, .014, .178, .034, .07), (.50, .252, .038, .058, .016, .160, .030, .075), (.72, .250, .036, .050, .020, .120, .018, .072), (.88, .244, .030, .041, .024, .100, .006, .066), (.96, .234, .026, .031, .024, .096, .001, .058), (1, .216, .022, .016, .022, .090, 0, .044)], rear_line, y, seams=(.62,), n=14)
-    head3((RX - .108, RZ + .625), math.radians(3), y, [(-.03, .075, .022, 0), (-.02, .100, .036, 0), (.02, .128, .050, .004), (.07, .138, .054, .006), (.12, .132, .050, .006), (.155, .118, .042, .002), (.172, .100, .026, 0), (.177, .05, .012, 0)])
-pad3([(0, .176, .012, .134, .02, .118, .008, -.02), (.30, .180, .012, .154, .02, .118, .018, -.01), (.60, .180, .012, .162, .02, .124, .014, -.01), (.80, .180, .012, .154, .02, .130, .004, -.01), (.91, .177, .012, .140, .02, .130, .002, -.03), (.97, .174, .012, .115, .02, .128, 0, -.045), (1, .170, .012, .090, .02, .124, 0, -.06)], flat(RX - .02, RX + .475, RZ), 0, seams=(.42,), n=14)
-pad3([(0, .168, .008, .036, .060, .070, .002, .06), (.5, .174, .008, .038, .060, .070, .002, .07), (.9, .174, .008, .034, .060, .070, .002, .065), (1, .164, .008, .024, .056, .066, .001, .055)], rear_line, 0, n=10)
-head3((RX - .108, RZ + .620), math.radians(3), 0, [(-.03, .06, .022, 0), (-.02, .078, .034, 0), (.02, .096, .046, .004), (.06, .100, .048, .004), (.09, .092, .042, .002), (.105, .076, .026, 0), (.109, .04, .012, 0)])
+bancos.bancos_tras(RX, RZ)
+for s in (1, -1):
+    _z = 1.300; yc = camaras.do_lado(onskin, -.372, _z, .74)[0].y - .040; bancos.cinto(s, -.372, yc, _z, -.392, .690, .640); box(-.399, -.345, *sorted((s * (yc - .006), s * (yc + .014))), _z - .010, _z + .035, 'interior', 'interior', .004)
 box(RX - .02, RX + .45, -.64, .64, FL, RZ + .06, 'interior', 'interior', .02)
 sheet([[Vector((x, y * k, z - .045 * abs(y) ** 3)) for y in (-1, -.75, -.4, 0, .4, .75, 1)] for x, z, k in ((RX - .13, RZ + .630, .70), (-1.40, 1.115, .70), (-1.62, 1.105, .68), (-1.85, 1.100, .645), (-2.02, 1.110, .58), (-2.17, 1.150, .50))], 'interior', 'interior', (0, 0, 1), 0, 0)      # tampa da bagageira, até ao vidro de trás
 for s in (1, -1): sheet([[Vector((x, s * k * (1 - .02), z - .045)), Vector((x, s * min(.84, float(YG(np.array([x]), np.array([z + d]))[0]) - .035), z + d))] for x, z, k, d in ((RX - .13, RZ + .630, .70, .055), (-1.40, 1.115, .70, .070), (-1.62, 1.105, .68, .10), (-1.85, 1.100, .645, .10), (-2.02, 1.110, .58, .09))], 'interior', 'interior', (0, 0, 1), 0, 0)      # e dos lados, até ao forro
+fecho_tras(F, -2.150, 0.66, 1.112)
 sheet([[Vector((RX - .13, y, z)) for y in (-.64, .64)] for z in (FL, RZ + .655)], 'interior', 'interior', (1, 0, 0), 0, 0)
 sheet([[Vector((x, y, z)) for y in (-.60, .60)] for x, z in ((RX - .03, .54), (RX - .115, 1.07))], 'interior', 'interior', (1, 0, 0), 0, 0)
 
@@ -142,7 +124,7 @@ YD = [k / 10 for k in range(-8, 9)]; DZ = .158
 dp = lambda y: .036 * (abs(y) / .76) ** 5                                                  # os cantos do tablier descem para não taparem a linha de luz das portas
 def dash(pts, g, m, bevel=.004, d=(-1, 0, .6)): sheet([[Vector((XD + x - bow(y), y * k, z + DZ - dp(y) * (z > .83))) for y in YD] for x, z, k in pts], g, m, d, .006, bevel)
 YE = float(YG(np.array([LX]), np.array([1.019]))[0]) - .044; YL = YE * np.sin(np.linspace(-1, 1, 57) * math.pi / 2); ZE = float(np.interp(LX, BX, BZ)) - .0125          # YE, ZE: ponta da linha da porta. A do tablier dobra ao chegar à porta e continua nela, só com um risco preto entre as duas (Diogo, 26/12/2026)
-XL = lambda y: 1.105 - .315 * y * y - (1.105 - .315 * YE * YE - LX - .007) * max(0, (abs(y) - .60) / (YE - .60)) ** 3; ZL = lambda y: 1.057 - (1.057 - ZE) * (abs(y) / YE) ** 2.6             # linha de LED
+XL = lambda y: 1.105 - (1.105 - LX - .007) * (y / YE) ** 2; ZL = lambda y: 1.057 - (1.057 - ZE) * (abs(y) / YE) ** 2.6             # linha de LED
 def shelf(rows, g, m, d, depth=.006): sheet([[Vector((X(y), y, Z(y))) for y in YL] for X, Z in rows], g, m, d, depth, 0)
 capw = lambda y: .018 + .100 * (1 - min(1, max(0, (abs(y) - .58) / .16))); XF = lambda y: XD - bow(y)
 shelf([(lambda y: XF(y) + .005, lambda y: 1.037 - dp(y)), (lambda y: XF(y) + .028, lambda y: 1.0435 - dp(y)), (lambda y: lerp(XF(y) + .028, XL(y), .6), lambda y: min(lerp(1.0435, ZL(y) - .005, .6) - .5 * dp(y), ZL(y) - .005)), (lambda y: XL(y) + .001, lambda y: ZL(y) - .005)], 'interior', 'interior', (0, 0, 1))
@@ -187,6 +169,10 @@ def steer():
     for t, w, h, dz in ((.022, .050, .038, 0), (.036, .064, .052, -.004), (.115, .066, .056, -.008), (.150, .056, .046, -.006), (.300, .052, .044, .010)): C.append([tuple(M @ Vector((t, w * math.copysign(abs(math.cos(a)) ** .5, math.cos(a)), dz + h * math.copysign(abs(math.sin(a)) ** .5, math.sin(a))))) for a in [2 * math.pi * k / 24 for k in range(24)]])
     loft(C, 'interior', 'interior', ang=35)
 steer()
+# ---- câmaras: guarda-lamas, pilar do meio e trás (camaras.py; pedido do Diogo, 31/12/2026)
+import model3_skin as _S
+camaras.lateral(onskin, _S.Lateral(*modely_skin.LATERAL)); camaras.pilar(onskin, -.3337, -.4512, 1.4100, .70)
+for _p, _n in [camaras.de_tras(onskin, -2.32, -.030, 1.0925)]: camaras.lente(_p + _n * .0008, (-1, 0, -.12), .0098)          # atrás: na faixa preta por cima da barra de luz, entre o S e o L (manual do proprietário)
 # ---- caixa das câmaras e espelho de dentro
 gz = lambda x, y: float(Zr(np.array([x]), np.array([y]))[0]); C_ = -.012                                 # altura do vidro
 CAM = [(.245, .046, .054), (.280, .048, .062), (.325, .057, .061), (.375, .072, .048), (.420, .087, .028), (.448, .087, .011), (.462, .066, .001)]        # x, meia largura, altura
@@ -210,6 +196,6 @@ def join(objs, name):
 for name, objs in PARTS.items():
     o = join(objs, name if name.startswith('Paint_') else name + '_')
     m = o.modifiers.new('tri', 'TRIANGULATE'); m.keep_custom_normals = True
-    if name not in ('Tyre', 'Under', 'Rim'): w = o.modifiers.new('wn', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.mode = 'FACE_AREA'; w.weight = 50; o.modifiers.move(1, 0)
+    if name not in ('Tyre', 'Under', 'Rim', 'Seats', 'SeatsInsert', 'Costura'): w = o.modifiers.new('wn', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.mode = 'FACE_AREA'; w.weight = 50; o.modifiers.move(1, 0)
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_texcoords=False, export_animations=False)

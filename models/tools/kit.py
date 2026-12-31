@@ -69,6 +69,12 @@ def prism(poly, a, b, group, material, bevel=0., both=False, axis='y', seg=2):
 def box(x0, x1, y0, y1, z0, z1, group, material, bevel=0., both=False):
     prism([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], y0, y1, group, material, bevel, both)
 
+def fecho_tras(chapa, x, y1, z0, folga=.014):
+    """forro entre a tampa da bagageira e o vidro de trás, ao pé da chapa: sem ele via-se através do carro pelo para-brisas (Diogo, 31/12/2026: "Buraco atrás"). chapa: função da carroçaria"""
+    import numpy as np
+    ys = np.linspace(-y1, y1, 21); g = np.linspace(.9, 1.5, 1201); top = []
+    for y in ys: f = chapa(np.c_[np.full(1201, x), np.full(1201, abs(y)), g]); top.append(g[np.flatnonzero(f < 0)[-1]] - folga)
+    sheet([[Vector((x, y, min(z0, h - .004))) for y, h in zip(ys, top)], [Vector((x, y, h)) for y, h in zip(ys, top)]], 'interior', 'interior', (1, 0, 0), 0, 0)
 def sheet(rows, group, material, d, depth=.015, bevel=.0025, both=False, ang=8):
     """chapa a partir de uma grelha de pontos; d = para onde está virada"""
     for s in ((1, -1) if both else (1,)):

@@ -17,6 +17,7 @@ FAROLIM = [(-1.885, .788, 1.1022), (-1.93, .771, 1.1030), (-1.977, .7607, 1.1032
 MIOLO = [(-2.180, .690, 1.0675), (-2.170, .714, 1.056), (-2.166, .728, 1.030), (-2.163, .738, .9930), (-2.250, .612, .9925), (-2.312, .447, .9975), (-2.303, .467, 1.030), (-2.289, .485, 1.050), (-2.281, .505, 1.0565), (-2.254, .576, 1.0630), (-2.222, .640, 1.0670)]          # dentro do C de luz
 PRETO = [(-1.90, .903, .3440)] + KC.preto_c[:-1] + [(-2.2125, .7225, .3808)] + KC.preto_t[1:10] + [(-2.4375, 0, .5595)]
 DENTRO = [(-2.442, 0, .5415), (-2.439, .133, .5405), (-2.429, .264, .537), (-2.411, .399, .5325), (-2.393, .485, .5270), (-2.362, .553, .5150), (-2.325, .610, .4940), (-2.292, .648, .4600), (-2.262, .677, .4160), (-2.222, .702, .3650), (-2.180, .720, .3200)]
+LATERAL = (spline([(1.146, .8515), (.989, .8545), (.990, .846), (1.078, .799), (1.097, .7955), (1.110, .801)], 6, closed=True, corners=(0, 1, 3)), [(1.146, .8515), (.989, .8510), (1.095, .7955)])          # câmara do guarda-lamas: contorno e cantos
 def assenta(L):
     """pontos da traseira medidos nas fotografias: ficam com a largura e a altura, e o comprimento passa a ser o da chapa"""
     return [(float(sfx(abs(y), z, -1)), y, z) if y < .74 and x < -2.05 else (x, y, z) for x, y, z in L]
@@ -72,7 +73,7 @@ def build(h=.027):
     HF = [(.0290, .9430), (.0225, .9525), (-.078, .9580), (-.121, .9610), (-.137, .9740), (-.181, .9750), (-.176, .9640), (-.164, .9520), (-.143, .9470), (.008, .9380), (.022, .9372)]; HT = [(p[0] - 1.0190, p[1] + .0540 + (p[0] * -.012)) for p in HF]
     for f, n, h_ in ((f1, 'front', HF), (f2, 'rear', HT)):
         a, B, j = cut(B, flat2(f, (0, 2), side)); J.append(j); k, a, j2 = cut(a, flat2(sp(h_, closed=True, corners=tuple(range(11))), (0, 2), side), .001, 2); J.append(j2); skin(k, 'Friso', 'Friso', .0015, .006); skin(a, (f'Paint_{n}L', f'Paint_{n}R'), 'Paint'); DR.append(split(a, lambda V: V[:, 2] - .90, F)[1])
-    a, B, j = cut(B, flat2(sp([(1.146, .8515), (.989, .8545), (.990, .846), (1.078, .799), (1.097, .7955), (1.110, .801)], closed=True, corners=(0, 1, 3)), (0, 2), side), .001, 2); J.append(j); k, a, _ = cut(a, flat2([(1.122, .8435), (1.030, .8455), (1.086, .8080), (1.098, .8065)], (0, 2), side), 0, 2); skin(a, 'Friso', 'Friso', .0025, .012); skin(k, 'Gloss', 'Gloss', -.004, .004)          # câmara do guarda-lamas
+    a, B, j = cut(B, flat2(sp([(1.146, .8515), (.989, .8545), (.990, .846), (1.078, .799), (1.097, .7955), (1.110, .801)], closed=True, corners=(0, 1, 3)), (0, 2), side), .001, 2); J.append(j); S.camara(a, S.Lateral(*LATERAL), 'Friso')
     farolins(B, J, tm := lambda V: (V[:, 0] < -1.80) & (V[:, 1] > .3) & (V[:, 2] > .90) & (V[:, 2] < 1.16)); B = farolins.B
     B = refine(B, lambda V: np.where((V[:, 0] < -1.74) & (V[:, 2] > .30) & (V[:, 2] < 1.0), 0., 9.), F, 1, .008)          # malha mais fina no vinco de trás: o reflexo saía aos bocados
     # juntas

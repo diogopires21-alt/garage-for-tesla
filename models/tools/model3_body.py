@@ -106,7 +106,7 @@ def relief(x, ay, z):
         v = Z - .8335; D[m] -= .011 * step(0, -.010, v) * step(-.19, -.02, v) * step(.575, .50, Y)                       # por baixo da barra entre os farolins a tampa recua
     m = (z < .95) & (ay > .55)
     if m.any():
-        X, Z = x[m], z[m]; k = step(1.02, .93, X) * step(-1.28, -.75, X); D[m] += k * (.0032 + .0022 * step(.0, .9, X)) * crest(Z - OM(X), .085, .10, .004 + .010 * step(.6, -.4, X))
+        X, Z = x[m], z[m]; k = step(1.14, 1.00, X) * step(-1.28, -.75, X); D[m] += k * (.0032 + .0022 * step(.0, .9, X)) * crest(Z - OM(X), .085, .10, .004 + .010 * step(.6, -.4, X))
     if m.any(): D[m] += .13 * soft(.054 - np.maximum(flare(x[m], z[m]), -.012), .012) * step(.10, .28, z[m])                            # friso à volta das rodas: dobra com raio maior do que a malha, para o reflexo não serrilhar
     return D
 # ---- difusor de trás: moldura saliente em arco, painel recuado e lábio ondulado (tudo em relevo sobre a mesma superfície)

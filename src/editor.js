@@ -1,4 +1,4 @@
-import { SLOTS, COLORS, MODELS, DEFAULT_SHORTCUTS, MAX_SHORTCUTS, HIDDEN_BY_DEFAULT, ACCESS_KEYS, TAG_KEYS, detectEntities, findTeslaVehicle, integrationName, isTeslaMate } from './slots.js';
+import { SLOTS, COLORS, CALIPERS, MODELS, DEFAULT_SHORTCUTS, MAX_SHORTCUTS, HIDDEN_BY_DEFAULT, ACCESS_KEYS, TAG_KEYS, detectEntities, findTeslaVehicle, integrationName, isTeslaMate } from './slots.js';
 import { t, SEAT_SWAP, driverFirst } from './i18n.js';
 
 // opções que podem ser diferentes no telemóvel. No formulário são campos soltos (mobile_…); na configuração ficam dentro de mobile: { … }
@@ -42,6 +42,9 @@ class GarageForTeslaCardEditor extends HTMLElement {
         { name: 'theme', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: t(h, 'ed_auto') }, { value: 'light', label: t(h, 'ed_light') }, { value: 'dark', label: t(h, 'ed_dark') }] } } },
       ] },
       ...(this._model().wheels ? [{ name: 'wheels', selector: { select: { mode: 'dropdown', options: Object.entries(this._model().wheels).map(([k, label]) => ({ value: k, label: label.replace('{bare}', t(h, 'wheels_bare')).replace('{dark}', t(h, 'wheels_dark')) })) } } }] : []),
+      ...(this._model().calipers ? [{ name: 'calipers', selector: { select: { mode: 'dropdown', options: ['stock', ...Object.keys(CALIPERS), 'custom'].map(k => ({ value: k, label: t(h, 'cal_' + k) })) } } }] : []),
+      ...(this._model().calipers && this._config.calipers === 'custom' ? [{ name: 'caliper_color', selector: { color_rgb: {} } }] : []),
+      ...(this._model().badges ? [{ name: 'badges', selector: { select: { mode: 'dropdown', options: this._model().badges.map(k => ({ value: k, label: t(h, 'badges_' + k) })) } } }] : []),
       ...(this._model().trims ? [{ name: 'trim', selector: { select: { mode: 'dropdown', options: this._model().trims.map(k => ({ value: k, label: t(h, 'trim_' + k) })) } } }] : []),
       ...(this._model().ambient ? [{ name: 'ambient_light', selector: { boolean: {} } }] : []),
       { name: 'drive_side', selector: { select: { mode: 'dropdown', options: ['lhd', 'rhd'].map(k => ({ value: k, label: t(h, 'ds_' + k) })) } } },
@@ -65,6 +68,7 @@ class GarageForTeslaCardEditor extends HTMLElement {
     if (s.name === 'teslamate_device_id') return t(h, 'ed_teslamate_help');
     if (s.name === 'charger') return t(h, 'ed_charger_help');
     if (s.name === 'ambient_light') return t(h, 'ed_ambient_light_help');
+    if (s.name === 'calipers') return (this._model().closedCovers || []).includes(this._config.wheels || Object.keys(this._model().wheels)[0]) ? t(h, 'ed_calipers_hidden') : '';
     if (s.name === 'drive_side') return t(h, 'ed_drive_side_help');
     if (s.name === 'mobile_mode') return c.mobile ? t(h, 'ed_mobile_mode_help') : '';
     if (s.name.endsWith('access_controls')) return this._actions ? t(h, 'ed_access_help') : '';
@@ -107,7 +111,7 @@ class GarageForTeslaCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const h = this._hass, dev = this._config.device_id || findTeslaVehicle(h), found = detectEntities(h, dev);
-    const data = Object.assign({ car_model: 'model3_highland', color: 'pearl_white', interior: 'white', theme: 'auto', drive_side: 'lhd', charger: 'plugged', presence: true, feedback: true, ...(this._model().wheels ? { wheels: Object.keys(this._model().wheels)[0] } : {}), ...(this._model().trims ? { trim: this._model().trims[0] } : {}), ...(this._model().ambient ? { ambient_light: false } : {}) }, this._config);
+    const data = Object.assign({ car_model: 'model3_highland', color: 'pearl_white', interior: 'white', theme: 'auto', drive_side: 'lhd', charger: 'plugged', presence: true, feedback: true, ...(this._model().wheels ? { wheels: Object.keys(this._model().wheels)[0] } : {}), ...(this._model().calipers ? { calipers: 'stock', ...(this._config.calipers === 'custom' ? { caliper_color: [196, 20, 28] } : {}) } : {}), ...(this._model().badges ? { badges: this._model().badges[0] } : {}), ...(this._model().trims ? { trim: this._model().trims[0] } : {}), ...(this._model().ambient ? { ambient_light: false } : {}) }, this._config);
     const access = ACCESS_KEYS.filter(k => this._has(found, k) || (k === 'charge_port' && (found.charging || data.entities?.charging)));   // só leitura (TeslaMate): a etiqueta da porta de carga vem do estado da carga
     this._presence = this._has(found, 'user_present') || !!(this._config.teslamate_device_id && detectEntities(h, this._config.teslamate_device_id).user_present);
     this._actions = Object.keys(SLOTS).some(k => SLOTS[k].kind === 'action' && this._has(found, k));

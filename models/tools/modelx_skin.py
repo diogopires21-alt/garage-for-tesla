@@ -11,6 +11,7 @@ import models_skin as M_                                                        
 yz = lambda L: [(p[1], p[2]) for p in L]; ay_ = lambda V: np.abs(V[:, 1])
 S.F, S.flare, Y.F, M_.F = F, arco, F, F                                          # (o import acima voltou a pô-las no Model S)
 meio, recolhe, funda, corrida, paredes = M_.meio, M_.recolhe, M_.funda, M_.corrida, M_.paredes
+CANTOS_CAM = [(1.1825, .8768), (1.0253, .8860), (1.1315, .8265)]          # câmara do guarda-lamas: frente em cima, trás, baixo
 def ate_meio(L):
     """linha até ao meio do carro (y = 0), venha de que lado vier"""
     L = [tuple(p) for p in L]; L = L if L[0][1] > L[-1][1] else L[::-1]; k = next((i for i, p in enumerate(L) if p[1] <= 1e-3), len(L) - 1); a, b = L[k - 1], L[k]; t = a[1] / max(a[1] - b[1], 1e-9); return L[:k] + [(a[0] + (b[0] - a[0]) * t, 0., a[2] + (b[2] - a[2]) * t)]
@@ -115,7 +116,7 @@ def build(h=.027):
         a, B, j = cut(B, flat2(f, (0, 2), side)); J.append(j); k, a, j2 = cut(a, flat2(np.array(xz(h_)), (0, 2), side), .0010, 2); J.append(j2); skin(k, MP, MP, .0012, .006); skin(a, (f'Paint_{n}L', f'Paint_{n}R'), 'Paint'); DR.append(split(a, lambda V: V[:, 2] - .95, F)[1])
     q1, q2 = xz(K.porta_bc), xz(K.porta_tc); fx = flat2(np.array([(q1[0][0] - .004, 1.80)] + q1 + [(q1[-1][0] + .004, 1.52), (q2[-1][0], 1.40)] + q2[::-1] + [(q2[0][0] + .002, 1.80)]), (0, 2), lambda V: (V[:, 2] > 1.36) & (V[:, 1] > .45)); a, B, j = cut(B, fx); J.append(j); skin(a, ('Paint_rearL', 'Paint_rearR'), 'Paint'); DR.append(a)
     # câmara do guarda-lamas
-    a, B, j = cut(B, flat2(np.array(xz(K.camara)), (0, 2), side), .001, 2); J.append(j); skin(a, MC, MC, .0015, .010)
+    a, B, j = cut(B, flat2(np.array(xz(K.camara)), (0, 2), side), .001, 2); J.append(j); S.camara(a, S.Lateral(np.array(xz(K.camara)), CANTOS_CAM), 'CamPreto' if MC == 'Gloss' else MC)
     farolins(B, J); B = farolins.B
     # juntas: guarda-lamas da frente, mala, para-choques de trás
     ML = ate_meio(K.mala_l); tj = K.tras_j[:-1] + [ML[int(np.argmin(np.linalg.norm(np.array(ML) - np.array(K.tras_j[-1]), axis=1)))]]; mv = [MALA[-1], tuple(LAMP[int(np.argmin(np.linalg.norm(LAMP - np.array(K.mala_v[-1]), axis=1)))])]

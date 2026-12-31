@@ -9,7 +9,7 @@ from modelx_skin import skin, cut, area, flat2, where, crease, refine, split, se
 F = C.F; M = 'Cromado'
 F0, nrm0 = F, nrm
 X.K = K; X.CANEL, X.CREFL = (0, 7, 9, 10, 12, 19), (0, 3, 4)
-X.MF = X.MP = X.MB = M; X.PONTA = 0.
+X.MF = X.MP = X.MB = X.MC = M; X.PONTA = 0.
 # ---- vidro das janelas: atrás acaba redondo e o resto da ponta é cromado
 _v = sp(K.vig[::-1]); _V = np.concatenate([_v[:, [0, 2]], [(-1.2, 1.80), (1.4, 1.80), (1.4, .9), (-1.2, .9)]])
 _V = np.concatenate([_v[:, [0, 2]], [(_v[-1, 0] + .04, 1.85), (1.4, 1.85), (1.4, .90), (_v[0, 0] + .03, .90)]])

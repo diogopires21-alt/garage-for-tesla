@@ -12,6 +12,8 @@ A 3D dashboard card for Home Assistant that puts your Tesla front and centre: a 
 - **Information on the car itself**: lock state on the roof, frunk and trunk at each end, charging power at the charge port, tyre pressures on a top-down view, battery and range in the header.
 - **Live effects on the 3D car**: charging light under the car, energy added written on the floor next to the car while the cable is plugged in, headlights pulsing red in Sentry Mode, open doors/frunk and low tyres blinking orange, heated seats and heated steering wheel blinking red, ventilated seats blinking blue.
 - **Wheels, trim and interior LEDs** (Model 3, Model Y, Model S and Model X 2021+): pick the wheels or covers your car has. On the Model 3 2017–2023 you can also choose black or chrome trim, and on the Model 3 2024+, Model Y 2025+, Model S 2021+ and Model X 2021+ turn on the interior LEDs to choose their colour in the Controls menu. The LEDs are only in the 3D car: no integration can change them in the real one.
+- **Brake caliper colour** (every model except the Cybertruck): pick a colour for the calipers with any wheel, or leave them as they come from the factory.
+- **Chrome or black Tesla badges** (Model 3 and Model Y), front and rear.
 - **Screens on** inside the car: center, driver and rear displays, where the car has them, showing your car in its own colour. The pictures are drawn for this card, not taken from Tesla.
 - **Charger next to the car**: a Wall Connector on a pedestal while charging at a normal (AC) charger, with the handle in the charge port and the light bar showing the state (green running while charging, blue when plugged in but not charging); a Supercharger V4 while fast charging. Option to show the Wall Connector always (cable coiled when unplugged) or no charger at all.
 - **Tap the Wall Connector** to see its readings (last session, total energy, temperatures, current, voltage), if you have the Tesla Wall Connector integration.
@@ -94,6 +96,8 @@ interior: white                      # white or black (white is Zen Grey on the 
 theme: auto                          # auto (follow HA), light, dark
 wheels: photon                       # every model except the Cybertruck, different for each one (see below)
 trim: black                          # Model 3 (2017–2023) only: black or chrome window trim and door handles
+calipers: stock                      # every model except the Cybertruck: brake caliper colour, with any wheel (see below)
+badges: chrome                       # Model 3 and Model Y only: chrome or black Tesla badges, front and rear
 ambient_light: false                 # Model 3 (2024+), Model Y (2025+), Model S (2021+) and Model X (2021+) only: true shows the interior LEDs and adds their colour to the menu
 drive_side: lhd                      # lhd or rhd (right-hand drive: steering wheel, driver's seat and doors on the right)
 charger: plugged                     # plugged (only while plugged in), always (Wall Connector also when unplugged), off
@@ -124,6 +128,8 @@ Models and colours (only real factory colours for each one):
 | `modelx_classic` | Model X (2016–2020), six seats | `pearl_white`, `midnight_silver`, `silver_metallic`, `titanium`, `solid_black`, `obsidian_black`, `deep_blue`, `red_multicoat` |
 | `cybertruck` | Cybertruck | `stainless_steel` |
 
+Brake calipers (every model except the Cybertruck): `calipers` can be `stock` (default: the factory colour of each wheel), `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`, `white`, `silver`, `black` or `custom`. With `custom`, set `caliper_color` to any colour, for example `[18, 192, 168]`. They cannot be seen behind the closed covers: Prismata (Model 3 2024+), Crossflow and Aperture (Model Y 2025+), Magnetite, Velarium and Tempest (Model S).
+
 Wheels of the Model 3 (2024+):
 
 | `wheels` | Wheels |
@@ -133,7 +139,7 @@ Wheels of the Model 3 (2024+):
 | `prismata` | Prismata 18″ covers |
 | `nova` | Nova 19″ |
 | `nova_dark` | Dark Nova 19″ |
-| `warp` | Warp 20″, with red calipers |
+| `warp` | Warp 20″, with red calipers unless you pick another colour |
 
 Wheels of the Model 3 (2017–2023):
 

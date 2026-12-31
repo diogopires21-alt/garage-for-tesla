@@ -35,8 +35,14 @@ class Shape: pass
 S = Shape()
 # alisar (Diogo, 28/12/2026): os valores medidos ficam como estão em modely_tab.json; ver com zebra.py
 LISO = dict(YG=(.30, .10), DROP=(.16, .12), TOP=.10, NOSE=.025, TAIL=.025, TS=.05); PESO = {}; step = passo          # SIDE já vem liso do ajuste (lisa.py)
+# guarda-lamas da frente, acima do meio da roda: a largura é a do nosso Model Y (2020–2024) (modelyc_tab.json), porque a peça preta à volta da roda é a
+# mesma nos dois carros reais. A medida daqui ficava 2 a 5 cm estreita e era tapada com um "músculo" só por cima da roda, que acabava antes do farol e
+# deixava uma cova (Diogo, 31/12/2026: "uma parte do juniper que parece distorcida/amolgada")
+_LARGO = np.array(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'modelyc_tab.json')))['SIDE'], float)
+def _guarda(SIDE):
+    X, Z = np.meshgrid(XS, ZS, indexing='ij'); k = passo(1.05, 1.40, X) * passo(.50, .72, Z); return np.asarray(SIDE, float) * (1 - k) + _LARGO * k
 def load(T):
-    T = dict(T); ax = dict(SIDE=(XS, ZS), YG=(XG, ZG), DROP=(XD, YD), TOP=XT, NOSE=ZN, TAIL=ZR, TS=ZT_)
+    T = dict(T); T['SIDE'] = _guarda(T['SIDE']); ax = dict(SIDE=(XS, ZS), YG=(XG, ZG), DROP=(XD, YD), TOP=XT, NOSE=ZN, TAIL=ZR, TS=ZT_)
     for n, L in LISO.items(): T[n] = liso2(*ax[n], T[n], *L, PESO.get(n, 1.)) if isinstance(L, tuple) else liso1(ax[n], T[n], L, PESO.get(n, 1.))
     S.T = T; d = np.asarray(T['DROP'], float); d = d - d[:, :1]; S.SIDE = Tab(XS, ZS, T['SIDE']); S.YG = Tab(XG, ZG, T['YG']); S.DROP = Tab(XD, [-v for v in YD[:0:-1]] + YD, np.c_[d[:, :0:-1], d])   # espelhada: sem aresta a meio do carro
     for n, x in (('TOP', XT), ('ROOF', XR), ('CROWN', XC), ('TS', ZT_), ('NOSE', ZN), ('TAIL', ZR)): setattr(S, n, Line(list(zip(x, T[n]))))
@@ -70,7 +76,7 @@ PT = _vinco([(-.02, .698), (.3, .698), (.6, .698), (.75, .694), (.85, .688), (1.
 CT = _vinco([(.78, .507), (.9, .499), (1.0, .492), (1.1, .483), (1.2, .475)], 0.1)                                                            # trás: prega curta no canto
 OM = Line([(-1.1, .568), (-.88, .536), (-.57, .507), (-.22, .471), (.01, .448), (.23, .433), (.515, .413), (.73, .399), (.95, .384)], mono=True)    # lado: vinco de baixo das portas
 CAM = Line([(.5, .866), (.95, .857), (1.2, .850)])                                                                                                 # lado: risco que sai da câmara
-CORT = np.array([(1.085, .70), (1.088, .652), (1.066, .583), (1.052, .521), (1.036, .457), (1.012, .400), (.985, .370), (.945, .356), (.86, .347), (.72, .344), (.55, .343)])      # frente: cortina de ar (ang, z)
+CORT = np.array([(1.092, .70), (1.082, .652), (1.067, .583), (1.0515, .521), (1.034, .457), (1.011, .400), (.985, .370), (.945, .356), (.86, .347), (.72, .344), (.55, .343)])      # frente: cortina de ar (ang, z)
 CORTP = np.concatenate([spline(CORT, 5), [(.45, .343), (.45, .70)]])
 AF = np.array([(1.905, .20), (1.907, .285), (1.907, .343), (1.900, .428), (1.880, .513), (1.849, .590), (1.804, .660), (1.750, .718), (1.686, .764), (1.609, .798), (1.530, .814), (1.453, .818), (1.375, .812), (1.295, .795), (1.224, .768), (1.156, .727), (1.096, .674), (1.049, .612), (1.014, .540), (.990, .469), (.974, .397), (.966, .326), (.962, .255), (.961, .18)])      # cavas: beira da chapa
 AR = np.array([(-.961, .18), (-.961, .302), (-.966, .364), (-.980, .443), (-1.002, .515), (-1.040, .596), (-1.090, .668), (-1.152, .727), (-1.224, .771), (-1.296, .803), (-1.368, .820), (-1.440, .826), (-1.512, .821), (-1.586, .805), (-1.658, .779), (-1.728, .740), (-1.788, .690), (-1.844, .621), (-1.880, .556), (-1.906, .484), (-1.922, .419), (-1.929, .360), (-1.932, .20)])
@@ -91,7 +97,7 @@ def arco(x, z):
     d = np.full(np.shape(x), 9.)
     for c, t, r in ARCS: d = np.where(np.sign(x) == np.sign(c), np.hypot(x - c, z - TR) - np.interp(np.arctan2(z - TR, x - c), t, r), d)
     return d
-GUARDA = [.0321, .0]          # músculo do guarda-lamas, da frente e de trás: quanto a chapa alarga no alto do arco da roda
+GUARDA = [.0, .0]          # músculo do guarda-lamas, da frente e de trás: quanto a chapa alarga no alto do arco da roda
 def musculo(x, z): return np.where(x > 0, GUARDA[0], GUARDA[1]) * step(.20, -.02, arco(x, z)) * step(.68, .82, z) * step(.995, .85, z)
 class Grid:
     """função de dois argumentos guardada numa grelha fina (muito mais rápida do que medir a distância à linha de cada vez)"""
@@ -99,12 +105,17 @@ class Grid:
     def __call__(s, q): return map_coordinates(s.c, ((q - s.lo) / s.h).T, order=3, prefilter=False, mode='nearest')
 _CO = Grid(lambda q: np.where(inside(q, CORTP), 1, -1) * dist(q, CORTP, True), (.40, .28), (1.30, .76), .004)      # positiva por dentro da cortina de ar
 def cortina(s, z): return _CO(np.stack([s, z], -1))
+# a aba do canto passa por cima da reentrância, com a entrada de ar preta por baixo dela, como no carro (Diogo, 31/12/2026: "as entradas de ar estão brancas, não pretas"):
+# a parede começa ABA(z) para lá da linha, e a aba (modely_skin.py) cobre-a até à linha. LISO: a chapa como se a reentrância não existisse, que é onde a aba assenta
+LISO = [False]
+def ABA(z): return .014 * step(.372, .420, z) * step(.668, .645, z)
+def cortina2(s, z): return cortina(s, z) + ABA(z)
 def relief(x, ay, z):
     """quanto a chapa sobressai (metros) por causa dos vincos"""
     D = np.zeros(np.shape(x)); m = (x > 1.72) & (z < .80)
     if m.any():
         X, Y, Z = x[m], ay[m], z[m]; s = ang(X, Y, 1); D[m] += (.010 + .004 * step(.2, .6, s)) * step(1.25, .85, s) * crest(Z - VF(s), .14, .10, .007) 
-        d = cortina(s, Z); D[m] -= .026 * step(0, .013, d) * np.exp(-np.maximum(d - .012, 0) / .070) * step(.68, .92, s) * step(-.003, -.024, Z - (.625 + (s - .69) * .071))
+        d = cortina(s, Z); D[m] -= (not LISO[0]) * step(0, .013, cortina2(s, Z)) * (.026 * np.exp(-np.maximum(d - .012, 0) / .070) + .010 * np.exp(-np.maximum(d, 0) / .030) * step(.385, .43, Z) * step(.600, .565, Z)) * step(.68, .92, s) * step(-.003, -.024, Z - (.625 + (s - .69) * .071))
     m = (x < -1.72) & (z < .95)
     if m.any(): X, Y, Z = x[m], ay[m], z[m]; s = ang(X, Y, -1); D[m] += .007 * step(1.32, 1.10, s) * crest(Z - PT(s), .10, .16) 
     m = (z < 1.0) & (ay > .60)
@@ -125,6 +136,10 @@ def _upper(x, y, z):
 def F(P):
     x, y, z = P.T; c, ay = _upper(x, y, z); r, k = rear(y, z)
     return smax(fair(c, (r - x) * k, .008 + .060 * step(.46, .74, ay)) - relief(x, ay, z), Zb(x, y) - z, .012 + .012 * step(1.9, 2.1, x))
+def F0(P):
+    LISO[0] = True
+    try: return F(P)
+    finally: LISO[0] = False
 def edge(P):
     """aresta de trás do spoiler: negativa por cima, positiva na face de trás"""
     x, y, z = P.T; c, _ = _upper(x, y, z); r, k = rear(y, z); return (r - x) * k - c

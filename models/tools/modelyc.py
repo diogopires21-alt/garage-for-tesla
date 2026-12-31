@@ -19,9 +19,10 @@ from model3_skin import nrm
 from modelyc_skin import sfx
 OUT = os.path.abspath(sys.argv[1])
 
-for a in (('Paint', '#e8eaec', .3), ('Cladding', '#484a4d', .60, 0, 1, True), ('Plastic', '#3f4144', .60, 0, 1, True), ('Friso', '#1c1d1f', .38, 0, 1, True), ('Gap', '#141415', .9, 0, 1, True), ('Lens', '#c8ccd2', .03, 0, .10, True), ('Reflector', '#33363b', .30, .6, 1, True), ('Prata', '#c4c6c9', .25, .85, 1, True), ('Gloss', '#060607', .12, 0, 1, True), ('Lamp', '#101114', .12, 0, 1, True), ('Fumado', '#1b1c20', .45, 0, 1, True), ('Under', '#0b0b0c', .9, 0, 1, True), ('Glass', '#0a0d0f', .04, 0, .30, True), ('GlassRoof', '#050607', .05, 0, .88, True),
+for a in (('Paint', '#e8eaec', .3), ('Cladding', '#484a4d', .60, 0, 1, True), ('Plastic', '#3f4144', .60, 0, 1, True), ('Friso', '#1c1d1f', .38, 0, 1, True), ('Gap', '#141415', .9, 0, 1, True), ('Lens', '#c8ccd2', .03, 0, .10, True), ('Reflector', '#33363b', .30, .6, 1, True), ('Prata', '#c4c6c9', .25, .85, 1, True), ('Emblem', '#c4c6c9', .25, .85, 1, True), ('Gloss', '#060607', .12, 0, 1, True), ('Lamp', '#101114', .12, 0, 1, True), ('Fumado', '#1b1c20', .45, 0, 1, True), ('Under', '#0b0b0c', .9, 0, 1, True), ('Glass', '#0a0d0f', .04, 0, .30, True), ('GlassRoof', '#050607', .05, 0, .88, True),
           ('Tyre', '#2b2b2d', .72), ('Rim', '#4c4e52', .46, .25, 1, True), ('RimDark', '#34363a', .5, .2, 1, True), ('RimBlack', '#1c1d1f', .34, 0, 1, True), ('RimBarrel', '#1b1c1e', .8, .1, 1, True), ('RimFace', '#b9bcc1', .34, .45, 1, True), ('RimEdge', '#8d9096', .34, .55, 1, True), ('DiscDark', '#3b3d40', .5, .5), ('Caliper', '#c4141c', .3), ('CaliperGrey', '#a4a7ab', .4, .4), ('Chrome', '#c4c6c8', .2, 1), ('HeadLight', '#e6eaf4', .18), ('TailLight', '#b3121a', .14), ('RedLens', '#7d0b10', .15), ('Seats', '#d8d5ce', .55),
           ('interior', '#1f2022', .75, 0, 1, True), ('Ceu', '#7d7e81', .9, 0, 1, True), ('InteriorDecor', '#3a3b3e', .8), ('Decor', '#8a6a4b', .62, 0, 1, True), ('Yoke', '#161719', .5), ('Screen', '#07080a', .12), ('Strip', '#a9acb0', .32, .4, 1, True)): mat(*a)
+import camaras                                                                             # regista os materiais das câmaras, usados também pela chapa
 MATS['Piping'] = MATS['SeatsInsert'] = MATS['Seats']
 
 # ---------------------------------------------------------------- chapa, vidros e luzes
@@ -51,8 +52,8 @@ WHEELS = W.build()
 
 # ---------------------------------------------------------------- símbolos: capô e tampa da mala
 def onskin(x, y, z): p = project(F, np.array([[x, y, z]], float), 6); return Vector(p[0]), Vector(nrm(p)[0])
-W.W.emblem(lambda u, v: onskin(2.174 - v * .86, -u, .800 + v * .50), .078, 'Prata', .0022, 14)
-W.W.emblem(lambda u, v: onskin(-2.366, u, 1.108 + v), .084, 'Prata', .0024, 14)
+W.W.emblem(lambda u, v: onskin(2.174 - v * .86, -u, .800 + v * .50), .078, 'Emblem', .0022, 14)
+W.W.emblem(lambda u, v: onskin(-2.366, u, 1.108 + v), .084, 'Emblem', .0024, 14)
 
 # ---------------------------------------------------------------- fundo do carro
 FL = .335
@@ -127,6 +128,7 @@ head3((RX - .108, RZ + .620), math.radians(3), 0, [(-.03, .06, .022, 0), (-.02, 
 box(RX - .02, RX + .45, -.64, .64, FL, RZ + .06, 'interior', 'interior', .02)
 sheet([[Vector((x, y * k, z - .045 * abs(y) ** 3)) for y in (-1, -.75, -.4, 0, .4, .75, 1)] for x, z, k in ((RX - .13, RZ + .630, .70), (-1.40, 1.115, .70), (-1.62, 1.105, .68), (-1.85, 1.100, .645), (-2.02, 1.110, .58), (-2.17, 1.150, .50))], 'interior', 'interior', (0, 0, 1), 0, 0)      # tampa da bagageira, até ao vidro de trás
 for s in (1, -1): sheet([[Vector((x, s * k * (1 - .02), z - .045)), Vector((x, s * min(.84, float(YG(np.array([x]), np.array([z + d]))[0]) - .035), z + d))] for x, z, k, d in ((RX - .13, RZ + .630, .70, .055), (-1.40, 1.115, .70, .070), (-1.62, 1.105, .68, .10), (-1.85, 1.100, .645, .10), (-2.02, 1.110, .58, .09))], 'interior', 'interior', (0, 0, 1), 0, 0)      # e dos lados, até ao forro
+fecho_tras(F, -2.150, 0.64, 1.112)
 sheet([[Vector((RX - .13, y, z)) for y in (-.64, .64)] for z in (FL, RZ + .655)], 'interior', 'interior', (1, 0, 0), 0, 0)
 sheet([[Vector((x, y, z)) for y in (-.60, .60)] for x, z in ((RX - .03, .54), (RX - .115, 1.07))], 'interior', 'interior', (1, 0, 0), 0, 0)
 
@@ -191,6 +193,10 @@ def steer():
     W.W.emblem(lambda u, v: (M @ Vector((-.0200, -u, v + .004)), (M.to_3x3() @ Vector((-1, 0, 0))).normalized()), .044, 'Prata', .0014, 8)
     a, b = M @ Vector((.02, 0, 0)), M @ Vector((.27, 0, .02)); rod(a, b, .105, .090, 'interior', 'interior')
 steer()
+# ---- câmaras: guarda-lamas, pilar do meio e trás (camaras.py; pedido do Diogo, 31/12/2026)
+from modelyc_body import LIP
+import model3_skin as _S
+camaras.lateral(onskin, _S.Lateral(*modelyc_skin.LATERAL)); camaras.pilar(onskin, -.3337, -.4512, 1.4100, .70); camaras.tras(onskin, -2.34, .050, float(LIP(.05)), .008)
 # ---- caixa das câmaras e espelho de dentro
 gz = lambda x, y: float(Zr(np.array([x]), np.array([y]))[0]); C_ = -.012                                 # altura do vidro
 CAM = [(.245, .046, .054), (.280, .048, .062), (.325, .057, .061), (.375, .072, .048), (.420, .087, .028), (.448, .087, .011), (.462, .066, .001)]        # x, meia largura, altura

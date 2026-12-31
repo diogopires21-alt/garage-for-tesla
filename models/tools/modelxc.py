@@ -23,6 +23,7 @@ OUT = os.path.abspath(sys.argv[1])
 for a in (('Paint', '#e8eaec', .3), ('Cladding', '#484a4d', .60, 0, 1, True), ('Plastic', '#45474a', .62, 0, 1, True), ('Friso', '#1c1d1f', .38, 0, 1, True), ('Gap', '#141415', .9, 0, 1, True), ('Fumado', '#1b1c20', .45, 0, 1, True), ('Lens', '#c8ccd2', .03, 0, .10, True), ('Clear', '#a4a8ae', .16, .4, 1, True), ('Reflector', '#6a6d72', .22, .7, 1, True), ('Fundo', '#0b0b0d', .50, 0, 1, True), ('Boca', '#08080a', .24, 0, 1, True), ('Emblem', '#e2e4e7', .24, .45), ('EmblemDark', '#17181a', .35), ('Gloss', '#060607', .12, 0, 1, True), ('Lamp', '#101114', .12, 0, 1, True), ('Under', '#0b0b0c', .9, 0, 1, True), ('Cromado', '#ced1d5', .20, .68, 1, True), ('Glass', '#0a0d0f', .04, 0, .30, True), ('GlassRoof', '#050607', .05, 0, .88, True),
           ('Tyre', '#2b2b2d', .72), ('Rim', '#4c4e52', .46, .25, 1, True), ('RimDark', '#34363a', .5, .2, 1, True), ('RimCover', '#4b4e53', .40, .45, 1, True), ('RimCap', '#1d1e21', .44, 0, 1, True), ('RimBlack', '#1c1d1f', .34, 0, 1, True), ('RimBarrel', '#1b1c1e', .8, .1, 1, True), ('RimFace', '#6d7075', .34, .6, 1, True), ('RimEdge', '#8d9096', .34, .55), ('RimEdge2', '#7f8287', .30, .55, 1, True), ('DiscDark', '#3b3d40', .5, .5), ('Disc', '#a3a6aa', .42, .6), ('Caliper', '#232427', .42), ('CaliperGrey', '#2b2c2f', .45, .2), ('Chrome', '#c4c6c8', .2, 1), ('HeadLight', '#dfe3ea', .18), ('TailLight', '#7a1015', .14), ('RedLens', '#7d0b10', .15), ('Seats', '#d8d5ce', .55), ('Pele', '#d8d5ce', .55, 0, 1, True), ('Painel', '#d8d5ce', .6, 0, 1, True), ('SeatsInsert', '#c9c6bf', .85), ('Ceu', '#262628', .95, 0, 1, True), ('Nogueira', '#4a3226', .42, 0, 1, True),
           ('interior', '#1f2022', .75, 0, 1, True), ('InteriorDecor', '#3a3b3e', .8), ('Trama', '#2c2d30', .95, 0, 1, True), ('Yoke', '#161719', .5), ('Ambient', '#26272a', .4), ('Screen', '#07080a', .12), ('Strip', '#c9ccd0', .35)): mat(*a)
+import camaras                                                                             # regista os materiais das câmaras, usados também pela chapa
 MATS['Piping'] = MATS['Seats']
 
 def pele():
@@ -108,9 +109,6 @@ def palavra(t, y0, y1, z0, h, st=.24):
     for k, ch in zip(ks, t):
         for g in G.get(ch, ()): q = [(g[0], g[1]), (g[2], g[1]), (g[2], g[3]), (g[0], g[3])] if isinstance(g, tuple) else g; risco([(y0 - k * c - u * w, z0 + v * h) for u, v in q], .0004, -1, 'Cromado', .0022)
 palavra('MODEL X', .588, .386, .7735, .0185)
-CB = [q for q in K.camara[:4]]                                                            # friso cromado por cima da câmara do guarda-lamas
-from modely_skin import lado as _l
-for s in (1, -1): sheet([[Vector((x, s * (float(_l(np.array([x]), np.array([z]))[0]) + .0024), z + d)) for x, z in [(lerp(a[0], b[0], t), lerp(a[2], b[2], t)) for a, b in zip(CB[:2], CB[1:3]) for t in (0, .5, 1)]] for d in (.0010, -.0042)], 'Cromado', 'Cromado', (0, s, 0), .004, 0)
 
 # ---------------------------------------------------------------- fundo do carro
 DZ = .155                                                                                    # quanto o interior está mais alto do que no Model S
@@ -290,6 +288,10 @@ def steer():
     loft(C, 'interior', 'interior', ang=35)
     for y0, y1, z0, z1 in ((.060, .150, -.004, .012), (.060, .135, -.034, -.046), (-.060, -.150, .004, .020)): rod(M @ Vector((.064, y0, z0)), M @ Vector((.058, y1, z1)), .012, .010, 'interior', 'interior'); rod(M @ Vector((.0585, y1 - .020 * (1 if y1 > 0 else -1), z1 - .003)), M @ Vector((.0575, y1 + .006 * (1 if y1 > 0 else -1), z1 + .001)), .0145, .0125, 'Strip', 'Strip')          # alavancas
 steer()
+# ---- câmaras: guarda-lamas, pilar do meio e trás (camaras.py; pedido do Diogo, 31/12/2026)
+import model3_skin as _S
+def onskin(x, y, z): p = project(F, np.array([[x, y, z]], float), 6); return Vector(p[0]), Vector(nrm(p)[0])
+camaras.lateral(onskin, _S.Lateral(np.array(modelx_skin.xz(modelx_skin.K.camara)), modelx_skin.CANTOS_CAM)); camaras.pilar(onskin, -0.284, -0.3426, 1.434, 0.78); camaras.tras(onskin, -2.55, .090, 1.0240)
 # ---- caixa das câmaras e espelho de dentro
 gz = lambda x, y: float(Zr(np.array([x]), np.array([y]))[0]); C_ = .150
 CAM = [(.245, .046, .050), (.280, .048, .058), (.325, .057, .057), (.375, .072, .044), (.420, .087, .026), (.448, .087, .010), (.462, .066, .001)]        # x, meia largura, altura

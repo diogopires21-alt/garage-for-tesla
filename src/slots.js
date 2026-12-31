@@ -96,84 +96,84 @@ export const ACTION_KEYS = Object.keys(SLOTS).filter(k => SLOTS[k].kind === 'act
 // paint = nome do material da pintura no .glb; length = comprimento real em metros
 export const MODELS = {
   model3_highland: {
-    name: 'Model 3 (2024+)', file: 'garage-for-tesla-model3-2024.glb?v=3', paint: 'Paint', length: 4.702,
+    name: 'Model 3 (2024+)', file: 'garage-for-tesla-model3-2024.glb?v=4', paint: 'Paint', length: 4.702,
     colors: ['pearl_white', 'stealth_grey', 'quicksilver', 'diamond_black', 'solid_black', 'ultra_red', 'deep_blue', 'marine_blue'],
     // modelo nosso, desenhado de raiz (models/tools/model3.py), no lugar do de terceiros que houve até à v1.18.2. O nome do ficheiro mudou
     // de propósito: com o mesmo nome, o browser podia continuar a usar o antigo guardado (quando se corrige um .glb já publicado, subir o ?v= pela mesma razão): as peças da chapa já trazem a zona no nome (Paint_frunk, Paint_frontL…)
     scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .42,
-      anchors: { trunk: [.045, .735, .5], port: [.088, .61, .115] }, cloth: [0xaaa6a2, 0x3a3a3d], wcPortMat: 'RedLens',   // porta de carga: na ponta lateral do farolim esquerdo (peça escura com o refletor)
+      anchors: { trunk: [.045, .735, .5], port: [.088, .61, .115] }, cloth: [0xaaa6a2, 0x3a3a3d], wcPortMat: 'RedLens', seatWhole: true, perf: [235, .19, .34], insert: [0xd2cec6, 0x18181a], calipers: { default: '#a4a7ab', warp: '#c4141c' }, badgeColors: { chrome: ['#f1f3f5', .20, .72], black: ['#0d0e0f', .30, .1] },   // porta de carga: na ponta lateral do farolim esquerdo (peça escura com o refletor)
       wheelSets: { photon: ['photon'], photon_bare: ['photonbare'], prismata: ['prismata'], nova: ['nova', '#d3d6da'], nova_dark: ['nova', '#7c7f85'], warp: ['warp'] } },
     // jantes e tampões vendidos com o Model 3 (2024+); o primeiro é o que aparece se não se escolher nenhum. ambient: tem LEDs no interior
-    wheels: { photon: 'Photon 18″ (Premium)', photon_bare: 'Photon 18″, {bare}', prismata: 'Prismata 18″ (Standard)', nova: 'Nova 19″ (Premium)', nova_dark: 'Dark Nova 19″ (Premium)', warp: 'Warp 20″ (Performance)' }, ambient: true,
+    wheels: { photon: 'Photon 18″ (Premium)', photon_bare: 'Photon 18″, {bare}', prismata: 'Prismata 18″ (Standard)', nova: 'Nova 19″ (Premium)', nova_dark: 'Dark Nova 19″ (Premium)', warp: 'Warp 20″ (Performance)' }, calipers: true, closedCovers: ['prismata'], badges: ['chrome', 'black'], ambient: true,
     credit: { title: 'Model 3 (2024+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   // modelo nosso, desenhado de raiz (models/tools/model3c.py), no lugar do de terceiros que houve até à v1.19.0. O nome do ficheiro mudou de
   // propósito, como no Model 3 (2024+); a chave é a mesma, para ninguém ter de mudar a configuração
   model3_classic: {
-    name: 'Model 3 (2017–2023)', file: 'garage-for-tesla-model3-2017.glb?v=2', paint: 'Paint', length: 4.694,
+    name: 'Model 3 (2017–2023)', file: 'garage-for-tesla-model3-2017.glb?v=3', paint: 'Paint', length: 4.694,
     colors: ['pearl_white', 'midnight_silver', 'silver_metallic', 'solid_black', 'deep_blue', 'red_multicoat'],
     scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .42,
       anchors: { trunk: [.045, .735, .5], port: [.092, .61, .108] }, wcPortMat: 'RedLens',
-      wheelSets: { aero21: ['aerob'], aero: ['aero'], aero_bare: ['aerobare'], sport21: ['sportb', '#c9ccd0'], sport: ['sport', '#d3d6da'], perf: ['perf', '#d3d6da'], perf_dark: ['perf', '#4b4d51'], uber: ['uber'] }, trimColors: { black: ['#111214', .22, .2], chrome: ['#e6e8eb', .20, .78] } },
+      calipers: true, badgeColors: { chrome: ['#c4c6c9', .25, .85], black: ['#0d0e0f', .30, .1] }, wheelSets: { aero21: ['aerob'], aero: ['aero'], aero_bare: ['aerobare'], sport21: ['sportb', '#c9ccd0'], sport: ['sport', '#d3d6da'], perf: ['perf', '#d3d6da'], perf_dark: ['perf', '#4b4d51'], uber: ['uber'] }, trimColors: { black: ['#111214', .22, .2], chrome: ['#e6e8eb', .20, .78] } },
     // jantes vendidas com este modelo; o primeiro é o que aparece se não se escolher nenhum. trims: frisos dos vidros, puxadores e câmaras
-    wheels: { aero21: 'Aero 18″ (2021–2023)', aero: 'Aero 18″ (2017–2020)', aero_bare: 'Aero 18″, {bare}', sport21: 'Sport 19″ (2021–2023)', sport: 'Sport 19″ (2017–2020)', uber: 'Überturbine 20″ (Performance 2021–2023)', perf: 'Performance 20″ (2018–2020)', perf_dark: 'Performance 20″ (2018–2020), {dark}' }, trims: ['black', 'chrome'],
+    wheels: { aero21: 'Aero 18″ (2021–2023)', aero: 'Aero 18″ (2017–2020)', aero_bare: 'Aero 18″, {bare}', sport21: 'Sport 19″ (2021–2023)', sport: 'Sport 19″ (2017–2020)', uber: 'Überturbine 20″ (Performance 2021–2023)', perf: 'Performance 20″ (2018–2020)', perf_dark: 'Performance 20″ (2018–2020), {dark}' }, calipers: true, badges: ['chrome', 'black'], trims: ['black', 'chrome'],
     credit: { title: 'Model 3 (2017–2023)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   // modelo nosso, desenhado de raiz (models/tools/modely.py), no lugar do de terceiros que houve até à v1.20.0; ficheiro com nome novo, pela mesma razão do Model 3
   modely_juniper: {
-    name: 'Model Y (2025+)', file: 'garage-for-tesla-modely-2025.glb?v=2', paint: 'Paint', length: 4.790,
+    name: 'Model Y (2025+)', file: 'garage-for-tesla-modely-2025.glb?v=3', paint: 'Paint', length: 4.790,
     colors: ['pearl_white', 'stealth_grey', 'quicksilver', 'diamond_black', 'solid_black', 'ultra_red', 'glacier_blue', 'deep_blue', 'marine_blue', 'frost_blue', 'coastal_blue'],
     scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .42,
       anchors: { trunk: [.045, .74, .5], port: [.098, .645, .125] }, wcPortMat: 'RedLens', lightSkin: 0xd0cac4, cloth: [0x968c83, 0x3c3c40], panelDark: 0x4d4a47, ambDoors: [.17, 9, -.75, -.36],
-      wheelSets: { crossflow: ['crossflow'], helix: ['helix', '#b9bcc1'], helix_dark: ['helix', '#55585d'], arachnid: ['arachnid', '#5d5f64'], aperture: ['aperture'] } },
+      calipers: true, badgeColors: { black: ['#17181a', .35, 0], chrome: ['#f1f3f5', .20, .72] }, seatWhole: true, perf: [235, .19, .34], insert: [0xcac4be, 0x18181a], wheelSets: { crossflow: ['crossflow'], helix: ['helix', '#b9bcc1'], helix_dark: ['helix', '#55585d'], arachnid: ['arachnid', '#5d5f64'], aperture: ['aperture'] } },
     // jantes e tampões vendidos com este modelo; o primeiro é o que aparece se não se escolher nenhum
-    wheels: { crossflow: 'Crossflow 19″ (Premium)', helix: 'Helix 2.0 20″ (Premium)', helix_dark: 'Helix 2.0 20″ (Premium), {dark}', arachnid: 'Arachnid 2.0 21″ (Performance)', aperture: 'Aperture 18″ (Standard)' }, ambient: true, lightName: 'int_zen',   // nome do interior claro neste modelo
+    wheels: { crossflow: 'Crossflow 19″ (Premium)', helix: 'Helix 2.0 20″ (Premium)', helix_dark: 'Helix 2.0 20″ (Premium), {dark}', arachnid: 'Arachnid 2.0 21″ (Performance)', aperture: 'Aperture 18″ (Standard)' }, calipers: true, closedCovers: ['crossflow', 'aperture'], badges: ['black', 'chrome'], ambient: true, lightName: 'int_zen',   // nome do interior claro neste modelo
     credit: { title: 'Model Y (2025+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   // modelo nosso, desenhado de raiz (models/tools/modelyc.py); no lugar do de terceiros desde 28/12/2026
   // Midnight Cherry Red e Quicksilver: só os feitos em Berlim (Europa); Stealth Grey e Ultra Red: a partir de 2023/24
   modely_classic: {
-    name: 'Model Y (2020–2024)', file: 'garage-for-tesla-modely-2020.glb?v=2', paint: 'Paint', length: 4.751,
+    name: 'Model Y (2020–2024)', file: 'garage-for-tesla-modely-2020.glb?v=3', paint: 'Paint', length: 4.751,
     colors: ['pearl_white', 'midnight_silver', 'stealth_grey', 'quicksilver', 'solid_black', 'deep_blue', 'red_multicoat', 'ultra_red', 'midnight_cherry'],
     scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .42,
       anchors: { trunk: [.045, .74, .5], port: [.098, .645, .125] }, wcPortMat: 'RedLens',
-      wheelSets: { gemini: ['gemini', '#b9bcc1'], gemini_dark: ['gemini', '#5f6267'], gemini_bare: ['geminibare', '#8f9297'], induction: ['induction', '#4e5054'], uber: ['uberturbine', '#66666c'] } },
+      calipers: true, badgeColors: { chrome: ['#c4c6c9', .25, .85], black: ['#0d0e0f', .30, .1] }, wheelSets: { gemini: ['gemini', '#b9bcc1'], gemini_dark: ['gemini', '#5f6267'], gemini_bare: ['geminibare', '#8f9297'], induction: ['induction', '#4e5054'], uber: ['uberturbine', '#66666c'] } },
     // jantes vendidas com este modelo; o primeiro é o que aparece se não se escolher nenhum
-    wheels: { gemini: 'Gemini 19″', gemini_dark: 'Gemini 19″, {dark}', gemini_bare: 'Gemini 19″, {bare}', induction: 'Induction 20″', uber: 'Überturbine 21″ (Performance)' },
+    wheels: { gemini: 'Gemini 19″', gemini_dark: 'Gemini 19″, {dark}', gemini_bare: 'Gemini 19″, {bare}', induction: 'Induction 20″', uber: 'Überturbine 21″ (Performance)' }, calipers: true, badges: ['chrome', 'black'],
     credit: { title: 'Model Y (2020–2024)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   // modelo nosso, desenhado de raiz (models/tools/models.py), no lugar do de terceiros que houve até à v1.22.0; ficheiro com nome novo e a mesma chave, como nos outros
   models_palladium: {
-    name: 'Model S (2021+)', file: 'garage-for-tesla-models-2021.glb', paint: 'Paint', length: 5.021,
+    name: 'Model S (2021+)', file: 'garage-for-tesla-models-2021.glb?v=2', paint: 'Paint', length: 5.021,
     // Red Multi-Coat até 2023, Ultra Red e Stealth Grey desde 2023, Lunar Silver desde 2024, Frost Blue desde 2025 (códigos no manual de reparação da Tesla, 2021+ Model S)
     colors: ['pearl_white', 'midnight_silver', 'stealth_grey', 'lunar_silver', 'solid_black', 'deep_blue', 'frost_blue', 'red_multicoat', 'ultra_red'],
     scene: { trimName: null, regions: { door: [.23, .46, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .38,
       anchors: { trunk: [.045, .72, .5], port: [.112, .572, .092] }, wcPortMat: 'RedLens', ambDoors: [-.13, 9, -.96, -.31],
-      wheelSets: { magnetite: ['magnetite', '#8b8e93'], velarium: ['velarium', '#777a7f'], velarium_bare: ['velariumbare', '#777a7f'], tempest: ['tempest', '#5a5d62'], arachnid: ['arachnids', '#66696e'] } },
+      calipers: true, wheelSets: { magnetite: ['magnetite', '#8b8e93'], velarium: ['velarium', '#777a7f'], velarium_bare: ['velariumbare', '#777a7f'], tempest: ['tempest', '#5a5d62'], arachnid: ['arachnids', '#66696e'] } },
     // jantes vendidas com este modelo; o primeiro é o que aparece se não se escolher nenhum
-    wheels: { magnetite: 'Magnetite 19″ (2025+)', velarium: 'Velarium 21″ (2025+)', velarium_bare: 'Velarium 21″, {bare}', tempest: 'Tempest 19″ (2021–2025)', arachnid: 'Arachnid 21″ (2021–2025)' }, ambient: true,
+    wheels: { magnetite: 'Magnetite 19″ (2025+)', velarium: 'Velarium 21″ (2025+)', velarium_bare: 'Velarium 21″, {bare}', tempest: 'Tempest 19″ (2021–2025)', arachnid: 'Arachnid 21″ (2021–2025)' }, calipers: true, closedCovers: ['magnetite', 'velarium', 'tempest'], ambient: true,
     credit: { title: 'Model S (2021+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   modelx_palladium: {
-    name: 'Model X (2021+)', file: 'garage-for-tesla-modelx-2021.glb', paint: 'Paint', length: 5.057,
+    name: 'Model X (2021+)', file: 'garage-for-tesla-modelx-2021.glb?v=2', paint: 'Paint', length: 5.057,
     // cores: as mesmas do Model S 2021+ (manual de reparação da Tesla, "Model X Palladium"); as antigas que a página também lista ficaram de fora
     colors: ['pearl_white', 'midnight_silver', 'stealth_grey', 'lunar_silver', 'solid_black', 'deep_blue', 'frost_blue', 'red_multicoat', 'ultra_red'],
     // modelo nosso, desenhado de raiz (models/tools/modelx.py), com seis lugares; seatMin: a terceira fila não aquece
     scene: { trimName: null, regions: { door: [.22, .45, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .39, seatMin: .235, seatRow: true, seatWhole: true,
       anchors: { trunk: [.035, .755, .5], port: [.078, .572, .105] }, wcPortMat: 'RedLens', ambDoors: [-.15, 9, -1.30, -.50],
-      wheelSets: { cyberstream: ['cyberstream', '#5a5d62'], turbine: ['turbine', '#5a5d62'], perihelix: ['perihelix', '#6d7075'], perihelix_bare: ['perihelixbare', '#6d7075'], machina: ['machina', '#66696e'] } },
-    wheels: { cyberstream: 'Cyberstream 20″ (2021–2025)', turbine: 'Turbine 22″ (2021–2025)', perihelix: 'Perihelix 20″ (2025+)', perihelix_bare: 'Perihelix 20″, {bare}', machina: 'Machina 22″ (2025+)' }, ambient: true,
+      calipers: true, wheelSets: { cyberstream: ['cyberstream', '#5a5d62'], turbine: ['turbine', '#5a5d62'], perihelix: ['perihelix', '#6d7075'], perihelix_bare: ['perihelixbare', '#6d7075'], machina: ['machina', '#66696e'] } },
+    wheels: { cyberstream: 'Cyberstream 20″ (2021–2025)', turbine: 'Turbine 22″ (2021–2025)', perihelix: 'Perihelix 20″ (2025+)', perihelix_bare: 'Perihelix 20″, {bare}', machina: 'Machina 22″ (2025+)' }, calipers: true, ambient: true,
     credit: { title: 'Model X (2021+)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   modelx_classic: {
-    name: 'Model X (2016–2020)', file: 'garage-for-tesla-modelx-2016.glb', paint: 'Paint', length: 5.037,
+    name: 'Model X (2016–2020)', file: 'garage-for-tesla-modelx-2016.glb?v=2', paint: 'Paint', length: 5.037,
     // cores: manual de reparação da Tesla "2015-2020 Model X"; Titanium só 2016–2017
     colors: ['pearl_white', 'midnight_silver', 'silver_metallic', 'titanium', 'solid_black', 'obsidian_black', 'deep_blue', 'red_multicoat'],
     // modelo nosso, desenhado de raiz (models/tools/modelxc.py), com seis lugares; seatMin: a terceira fila não aquece
     scene: { trimName: null, regions: { door: [.22, .45, .70], frunkX: .72, trunkX: .17 }, steer: { mat: 'Yoke', box: [0, 1, 0, 1, 0, 1], min: 1 }, seatSplit: .39, seatMin: .235, seatRow: true, seatWhole: true,
       anchors: { trunk: [.035, .755, .5], port: [.078, .572, .105] }, wcPortMat: 'RedLens',
-      wheelSets: { slipstream: ['slipstream', '#c2c5c9'], slipstream_carbon: ['slipstream', '#4b4c50'], helix: ['helix', '#c2c5c9'], turbine_silver: ['turbinex', '#c2c5c9'], turbine_black: ['turbinex', '#232426'] } },
-    wheels: { slipstream: 'Slipstream 20″', slipstream_carbon: 'Slipstream 20″ Sonic Carbon', helix: 'Helix 20″', turbine_silver: 'Turbine 22″', turbine_black: 'Turbine 22″ Onyx Black' },
+      calipers: true, wheelSets: { slipstream: ['slipstream', '#c2c5c9'], slipstream_carbon: ['slipstream', '#4b4c50'], helix: ['helix', '#c2c5c9'], turbine_silver: ['turbinex', '#c2c5c9'], turbine_black: ['turbinex', '#232426'] } },
+    wheels: { slipstream: 'Slipstream 20″', slipstream_carbon: 'Slipstream 20″ Sonic Carbon', helix: 'Helix 20″', turbine_silver: 'Turbine 22″', turbine_black: 'Turbine 22″ Onyx Black' }, calipers: true,
     credit: { title: 'Model X (2016–2020)', author: 'Garage for Tesla', url: 'https://github.com/diogopires21-alt/garage-for-tesla', license: 'CC BY-NC-ND 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
   },
   cybertruck: {
@@ -210,6 +210,15 @@ export const COLORS = {
   marine_blue:   { hex: '#2b507c', m: .50, r: .22, vivid: true },
   stainless_steel: { hex: '#adaeae', m: 1, r: .27, coat: 0, steel: true, light: true },   // aço escovado, sem verniz
 };
+
+// Cores das pinças dos travões, à escolha no editor (todos menos a Cybertruck). 'stock' (de origem) segue a jante; 'custom' usa caliper_color
+export const CALIPERS = { red: '#c4141c', orange: '#e2570f', yellow: '#e8b90c', green: '#1f8a3b', blue: '#1659c7', purple: '#6a2bb0', pink: '#e0488f', white: '#e9eaeb', silver: '#a4a7ab', black: '#17181a' };
+// cor da configuração: nome da lista, #rrggbb, ou [r, g, b] do seletor de cor do HA. '' = de origem
+export function caliperColor(c) {
+  const v = c.calipers; if (!v || v === 'stock') return '';
+  if (v === 'custom') { const k = c.caliper_color; return Array.isArray(k) && k.length === 3 ? '#' + k.map(n => Math.max(0, Math.min(255, Math.round(+n || 0))).toString(16).padStart(2, '0')).join('') : CALIPERS.red; }
+  return CALIPERS[v] || (/^#[0-9a-f]{6}$/i.test(v) ? v : '');
+}
 
 // Integração de cada dispositivo (pela plataforma das entidades dele)
 const slug = x => String(x || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');

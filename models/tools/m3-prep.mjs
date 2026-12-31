@@ -38,7 +38,7 @@ await doc.transform(weld());
 const ERR = { Under: .002, Gap: .0010, Plastic: .0002, RimBarrel: .002, interior: .0006, Gloss: .0010, Glass: .0007, GlassRoof: .0007, Lens: .0005, Lamp: .0010, Cladding: .0012, Seats: .0012, Friso: .0008, Ceu: .0010, SeatsInsert: .0012, Tyre: .0006, Paint: .0002, default: .00035, ...JSON.parse(extra || '{}') };   // desvio máximo, em metros
 let a = 0, b = 0; const T = {};
 for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitives()) {
-  const ix = p.getIndices(), pos = new Float32Array(p.getAttribute('POSITION').getArray()), nor = new Float32Array(p.getAttribute('NORMAL').getArray()), I = new Uint32Array(ix.getArray()), n = p.getMaterial().getName(), e = ERR[n] || ERR.default, w = (/^(Under|RimBarrel|Gap)$/.test(n) ? 0 : /^(interior|Ceu)$/.test(n) ? .001 : /Seats|Tyre/.test(n) ? .003 : /Paint/.test(n) ? .05 : /Plastic|Clear|TailLight/.test(n) ? .05 : /Gloss|Cladding|Gap|Rim|Lamp|Lens|Friso/.test(n) ? .0015 : .006) / MeshoptSimplifier.getScale(pos, 3);   // w: quanto pesa uma normal torta
+  const ix = p.getIndices(), pos = new Float32Array(p.getAttribute('POSITION').getArray()), nor = new Float32Array(p.getAttribute('NORMAL').getArray()), I = new Uint32Array(ix.getArray()), n = p.getMaterial().getName(), e = ERR[n] || ERR.default, w = (/^(Under|RimBarrel|Gap)$/.test(n) ? 0 : /^(interior|Ceu)$/.test(n) ? .001 : /Seats|Tyre/.test(n) ? (extra && JSON.parse(extra).wSeats) || .003 : /Paint/.test(n) ? (extra && JSON.parse(extra).wPaint) || .05 : /Plastic|Clear|TailLight/.test(n) ? .05 : /Gloss|Cladding|Gap|Rim|Lamp|Lens|Friso/.test(n) ? .0015 : .006) / MeshoptSimplifier.getScale(pos, 3);   // w: quanto pesa uma normal torta
   // na chapa só se aliviam as zonas finas junto aos recortes: os triângulos grandes ficam como estão, senão os reflexos saem riscados
   let lock = null;
   if (n === 'Paint') {
@@ -47,9 +47,9 @@ for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitiv
     // e onde a chapa curva (vincos, arestas): qualquer ponto a menos parte o reflexo
     const cv = new Float32Array(k);
     for (let i = 0; i < I.length; i += 3) for (let j = 0; j < 3; j++) { const u = I[i + j], v = I[i + (j + 1) % 3], d = Math.hypot(nor[u * 3] - nor[v * 3], nor[u * 3 + 1] - nor[v * 3 + 1], nor[u * 3 + 2] - nor[v * 3 + 2]); cv[u] = Math.max(cv[u], d); cv[v] = Math.max(cv[v], d); }
-    for (let i = 0; i < k; i++) lock[i] = m[i] > .013 || cv[i] > .02 ? 1 : 0;
+    for (let i = 0; i < k; i++) lock[i] = m[i] > .013 || cv[i] > ((extra && JSON.parse(extra).cv) || .02) ? 1 : 0;
   }
-  const [R] = /^(Rim|RimBlack|RimFace|RimEdge|Emblem|Reflector|Ambient|Fenda|Prata|Decor|Strip)$/.test(n) ? [I] : MeshoptSimplifier.simplifyWithAttributes(I, pos, 3, nor, 3, [w, w, w], lock, 0, e, /Seats/.test(n) ? ['ErrorAbsolute', 'LockBorder'] : ['ErrorAbsolute']);
+  const [R] = /^(Rim|RimBlack|RimFace|RimEdge|Emblem|Reflector|Ambient|Fenda|Prata|Decor|Strip|Cam[A-Z][a-z]+)$/.test(n) ? [I] : MeshoptSimplifier.simplifyWithAttributes(I, pos, 3, nor, 3, [w, w, w], lock, 0, e, /Seats/.test(n) ? ['ErrorAbsolute', 'LockBorder'] : ['ErrorAbsolute']);
   (T[n] ||= [0, 0])[0] += I.length / 3; T[n][1] += R.length / 3; a += I.length / 3; b += R.length / 3; ix.setArray(new Uint32Array(R));
 }
 // level 'high' dava 2,7 MB, mas guarda as normais em 8 bits e os reflexos do capô saem manchados (25/12/2026)

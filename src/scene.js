@@ -88,18 +88,19 @@ function steelEnv() {
 
 // Tecido perfurado (meio dos bancos do Cybertruck): furinhos de ~3 mm a cada 6,7 mm (no real são mais pequenos, mas assim veem-se) desenhados no próprio material, pela posição no mundo e pela face
 // mais virada para a câmara de cada eixo; de longe desaparecem (sem padrões tremidos), de perto veem-se como nas fotografias.
-function perforate(m) {
+// k: [furos por metro, raio, força] (opts.perf); no Model 3 (2024+) são mais pequenos e juntos, como no real
+function perforate(m, k = [150, .2, .6]) {
   m.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPerfW; varying vec3 vPerfN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPerfW = (modelMatrix * vec4(transformed, 1.0)).xyz; vPerfN = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPerfW; varying vec3 vPerfN;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        { vec3 an = abs(vPerfN); vec2 q = (an.x > an.y && an.x > an.z ? vPerfW.yz : an.y > an.z ? vPerfW.xz : vPerfW.xy) * 150.0;
+        { vec3 an = abs(vPerfN); vec2 q = (an.x > an.y && an.x > an.z ? vPerfW.yz : an.y > an.z ? vPerfW.xz : vPerfW.xy) * ${k[0].toFixed(1)};
           q.x += .5 * floor(mod(q.y, 2.0)); vec2 g = fract(q) - .5; float w = fwidth(q.x) + fwidth(q.y);
-          float hole = smoothstep(.25, .15, length(g)) * (1.0 - smoothstep(.7, 1.4, w));
-          diffuseColor.rgb *= 1.0 - .6 * hole; }`);
+          float hole = smoothstep(${(k[1] + .05).toFixed(3)}, ${(k[1] - .05).toFixed(3)}, length(g)) * (1.0 - smoothstep(.7, 1.4, w));
+          diffuseColor.rgb *= 1.0 - ${k[2].toFixed(2)} * hole; }`);
   };
-  m.customProgramCacheKey = () => 'gft-perf'; m.needsUpdate = true;
+  m.customProgramCacheKey = () => 'gft-perf' + k.join(); m.needsUpdate = true;
 }
 
 export class CarScene {
@@ -215,7 +216,7 @@ export class CarScene {
     this._heatParts(box, mats);
     this._seatRims(mats);
     this._regions(box, mats);
-    this._ambInit(box, mats); this._tailWash(mats); this._screens(mats); this._applyWheels(); this._applyTrim(); this._applyAmbient();
+    this._ambInit(box, mats); this._tailWash(mats); this._screens(mats); this._applyWheels(); this._applyTrim(); this._applyBadges(); this._applyAmbient();
     scene.add(car);
     const L = box.max.x - box.min.x, W = box.max.z - box.min.z, H = box.max.y - box.min.y;
     G.blob.scale.set(L * 1.25, W * 1.6, 1);
@@ -484,7 +485,7 @@ export class CarScene {
       });
       for (const [k, m] of Object.entries(parts)) {
         if (mats['Seats']) m.userData.seatMat = m.material;   // o interior branco/preto muda a cor neste material
-        if (seatName === 'SeatsInsert') perforate(m.material);   // a cópia do material não leva o desenho dos furinhos
+        if (seatName === 'SeatsInsert') perforate(m.material, this.opts.perf);   // a cópia do material não leva o desenho dos furinhos
         G.heat.seats[k].push(m); mats[seatName].push(m);
       }
     }
@@ -644,10 +645,12 @@ export class CarScene {
     if (G.mats['Seats']) {   // modelos preparados com os bancos à parte: basta mudar a cor
       const white = this.state.interior !== 'black', wc = this.opts.lightSkin || 0xd8d5ce;   // opts.lightSkin: tom claro do modelo (Cinzento Zen no Model Y 2025+)
       // Seats: pele; SeatsInsert (só nos modelos nossos): tecido perfurado do meio, mate e um pouco mais escuro, com os furinhos desenhados
-      for (const [name, col, rough] of [['Seats', white ? wc : 0x1b1b1d, white ? .55 : .5], ['SeatsInsert', white ? (this.opts.lightSkin ? new THREE.Color(wc).multiplyScalar(.86) : 0xc4c1b9) : 0x121214, .86]]) (G.mats[name] || []).forEach(o => {
-        if (!o.userData.seatMat) { o.material = o.userData.seatMat = o.material.clone(); if (name === 'SeatsInsert') perforate(o.material); }
+      for (const [name, col, rough] of [['Seats', white ? wc : 0x1b1b1d, white ? .55 : .5], ['SeatsInsert', white ? (this.opts.lightSkin ? new THREE.Color(wc).multiplyScalar(.86) : this.opts.insert ? this.opts.insert[0] : 0xc4c1b9) : this.opts.insert ? this.opts.insert[1] : 0x121214, this.opts.insert ? .62 : .86]]) (G.mats[name] || []).forEach(o => {
+        if (!o.userData.seatMat) { o.material = o.userData.seatMat = o.material.clone(); if (name === 'SeatsInsert') perforate(o.material, this.opts.perf); }
         o.material.color.set(col); o.material.roughness = rough; o.material.userData.heatBase = o.material.color.getHex(); o.material.userData.heatLit = true;
       });
+      // Costura: risco das costuras dos bancos (Model 3 2024+)
+      (G.mats['Costura'] || []).forEach(o => { o.material.color.set(white ? 0xaaa59d : 0x0b0b0c); });
       // Pele: portas e consola da cor dos bancos (Model Y 2025+)
       (G.mats['Pele'] || []).forEach(o => { o.material.color.set(white ? wc : 0x444345); });   // no preto, cinzento-escuro: mais escuro e os apoios de braço não se viam (Diogo, 26/12/2026)
       // Painel: meio das portas (Model 3 2024+ e Model Y 2025+), da cor dos bancos ou em microcamurça escura; Tecido: faixa do tablier, clara ou escura (opts.cloth: [com o branco, com o preto])
@@ -685,7 +688,26 @@ export class CarScene {
     const [set, face] = ws[this.state.wheels] || Object.values(ws)[0];
     G.car.traverse(o => { const m = /^Wheel_([a-z]+)_/.exec(o.name); if (m) o.visible = m[1] === set; });
     if (face) (G.mats['RimFace'] || []).forEach(o => { o.material.color.set(face); });
+    this._applyCalipers();
     this.renderer.shadowMap.needsUpdate = true; G.reflNeed = 3;
+  }
+  // Pinças dos travões (opts.calipers): cor à escolha em qualquer jante. '' = a de origem: a do próprio modelo ou, se opts.calipers for uma tabela
+  // { default, <jante>: cor }, a da tabela. opts.caliperMats: nomes dos materiais das pinças
+  setCalipers(c) { c = c || ''; if ((this.state.calipers || '') === c) return; this.state.calipers = c; this._applyCalipers(); }
+  _applyCalipers() {
+    const G = this.G, cp = this.opts.calipers; if (!cp || !G.mats) return;
+    const w = this.state.wheels, pick = this.state.calipers || cp[w] || cp.default || '', painted = !!(this.state.calipers || cp[w]);
+    for (const n of this.opts.caliperMats || ['Caliper', 'CaliperGrey']) (G.mats[n] || []).forEach(o => {
+      const m = o.material, base = m.userData.calBase ||= { c: m.color.getHex(), m: m.metalness, r: m.roughness };
+      if (pick) { m.color.set(pick); m.metalness = painted ? .05 : .4; m.roughness = painted ? .3 : .45; } else { m.color.setHex(base.c); m.metalness = base.m; m.roughness = base.r; }
+    });
+    G.reflNeed = 3;
+  }
+  // Símbolo do capô e letras de trás (material "Emblem"), opts.badgeColors: { id: [cor, rugosidade, metal] }
+  setBadges(id) { if (this.state.badges === id) return; this.state.badges = id; this._applyBadges(); }
+  _applyBadges() {
+    const G = this.G, bc = this.opts.badgeColors; if (!bc || !G.mats) return;
+    const [c, r, m] = bc[this.state.badges] || Object.values(bc)[0]; (G.mats['Emblem'] || []).forEach(o => { o.material.color.set(c); o.material.roughness = r; o.material.metalness = m; }); G.reflNeed = 3;
   }
   // Frisos dos vidros, puxadores e câmaras (material "Friso"): cromados até 2020, pretos desde 2021. opts.trimColors: { id: [cor, rugosidade, metal] }
   setTrim(id) { if (this.state.trim === id) return; this.state.trim = id; this._applyTrim(); }

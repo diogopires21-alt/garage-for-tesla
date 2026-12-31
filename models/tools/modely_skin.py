@@ -3,7 +3,7 @@ as do Model 3 (2024+) nosso (model3_skin.py). Desenho de raiz; ver modely.py."""
 import numpy as np
 from surf import *
 import model3_skin as S, modely_lines as K
-from modely_body import F, Ys, YG, Zr, edge, ang, NF, BL, VF, PT, CT, OM, CAM, AF, AR, AFi, ARi, flare, cortina, Zb, WB, TR
+from modely_body import F, Ys, YG, Zr, edge, ang, NF, BL, VF, PT, CT, OM, CAM, AF, AR, AFi, ARi, flare, cortina, cortina2, ABA, CORT, F0, Zb, WB, TR
 S.F, S.flare = F, flare                                                         # as ferramentas passam a trabalhar sobre esta chapa
 from model3_skin import weld, where, crease, area, flat2, cut, seam, nrm, fnorm, put, skin, rise, wall, back, basis, OUT
 
@@ -13,6 +13,7 @@ ZS = Line([(1.003, .254), (.917, .2605), (.64, .2675), (.31, .273), (-.06, .278)
 LB = Line([(-.02, .303), (.3, .306), (.5, .308), (.64, .306), (.81, .297), (1.0, .287), (1.15, .279), (1.3, .276)], mono=True)                # beira de cima do lábio preto da frente (ang, z)
 HX = Line([(0, .229), (.178, .228), (.368, .217), (.522, .204), (.62, .194)])                                                                   # junta entre o para-brisas e o tejadilho
 XJL = Line([(0, -1.3936), (.1, -1.3919), (.2, -1.3871), (.3, -1.3793), (.4, -1.3690), (.5, -1.3568), (.53, -1.3505), (.548, -1.3425), (.567, -1.3350), (.585, -1.3275), (.612, -1.3150)], mono=True)               # junta entre o tejadilho e o vidro da mala, por largura: uma linha só, do meio do vidro à moldura das janelas (Diogo, 27/12/2026)
+LATERAL = (spline([(1.146, .8515), (.989, .8545), (.990, .846), (1.078, .799), (1.097, .7955), (1.110, .801)], 6, closed=True, corners=(0, 1, 3)), [(1.146, .8515), (.989, .8510), (1.095, .7955)])          # câmara do guarda-lamas: contorno e cantos
 def sfx(y, z, s=1):
     """x da superfície para (y, z): s = 1 frente, -1 trás"""
     y, z = np.broadcast_arrays(np.asarray(y, float), np.asarray(z, float)); lo, hi = np.full(y.shape, s * 1.2), np.full(y.shape, s * 2.6)
@@ -54,8 +55,9 @@ def build(h=.027):
     for L in (PT, CT): B = crease(B, lambda V, L=L: V[:, 2] - L(rs(V)), lambda V: (V[:, 0] < -1.80) & (V[:, 2] < .80) & (V[:, 2] > .36))
     B = crease(B, lambda V: V[:, 2] - OM(V[:, 0]), lambda V: (V[:, 0] < .99) & (V[:, 0] > -1.12) & (V[:, 1] > .7) & (V[:, 2] > .30) & (V[:, 2] < .65), 2, .011)
     B = crease(B, lambda V: V[:, 2] - CAM(V[:, 0]), lambda V: (V[:, 0] < 1.2) & (V[:, 0] > .5) & (V[:, 1] > .7) & (np.abs(V[:, 2] - .86) < .06), 1, .011)
-    cm = lambda V: (V[:, 0] > 1.85) & (V[:, 2] < .72) & (V[:, 2] > .30) & (V[:, 1] > .45); B = refine(B, where(cm, lambda V: cortina(fs(V), V[:, 2]) - .006), F, 2, .0065)
-    for d in (.0, .0065, .013): B = crease(B, lambda V, d=d: cortina(fs(V), V[:, 2]) - d, lambda V: cm(V) & (fs(V) > .60), 1, .008)
+    cm = lambda V: (V[:, 0] > 1.85) & (V[:, 2] < .72) & (V[:, 2] > .30) & (V[:, 1] > .45); B = refine(B, where(cm, lambda V: cortina2(fs(V), V[:, 2]) - .006), F, 2, .0065)
+    B = refine(B, where(lambda V: cm(V) & (fs(V) > .56), lambda V: cortina2(fs(V), V[:, 2]) - .0065), F, 2, .0052)
+    for d in (.0, .0030, .0060, .0090, .0130): B = crease(B, lambda V, d=d: cortina2(fs(V), V[:, 2]) - d, lambda V: cm(V) & (fs(V) > .56), 1, .0055)          # a dobra é apertada: muitas linhas de pontos, senão o reflexo sai áspero
     B = crease(B, lambda V: flare(V[:, 0], V[:, 2]) - .054, lambda V: (V[:, 1] > .6) & (V[:, 2] > .16) & (V[:, 2] < .98), 2, .011)
     for q in (lambda V: (V[:, 0] > 1.80) & (V[:, 2] < .85), lambda V: (V[:, 0] < -1.95) & (V[:, 2] > .28) & (V[:, 2] < 1.26)): B = refine(B, where(q, lambda V: 0 * V[:, 0]), F, 1, .016)         # malha mais fina onde os reflexos mais se veem
     side = lambda V: V[:, 1] > .50; J = []; DR = []
@@ -94,6 +96,11 @@ def build(h=.027):
     B = refine(B, lambda V: np.where((V[:, 0] > 1.86) & (V[:, 2] < .72), 0., 9.), F, 1, .009)          # malha mais fina e igual em toda a frente de baixo: onde muda de tamanho o reflexo sai aos bocados
     # luzes de baixo: caixa funda com refletores e tampa transparente
     d = (.78, .62, 0); DS = [(2.236, .646, .625), (2.171, .727, .635), (2.071, .815, .644), (1.978, .877, .6505), (1.988, .874, .616), (2.000, .869, .5815), (2.098, .800, .579), (2.186, .714, .5785)]; ds_ = sp(DS, closed=True, corners=(0, 3, 5, 7)); lm = lambda V: (V[:, 0] > 1.9) & (V[:, 2] > .5) & (V[:, 2] < .72); a, B, j = cut(B, area(ds_, d, lm), .0010, 2); J.append(j); skin(a, 'Lens', 'Lens', -.0015, 0); caixa(DS)
+    # entrada de ar: a parede da reentrância é preta, da ponta do farol até pouco antes da curva de baixo, e fica debaixo da aba do canto
+    def fenda(V): z = V[:, 2]; d2 = cortina2(fs(V), z); e = np.where(z < .398, z - .398, (.0140 + .080 * np.clip(z - .43, 0, .15)) * np.sqrt(np.clip((z - .398) / .024, 0, 1))) + .012 * step(.5800, .5830, z); return np.maximum(np.maximum(-d2, d2 - e), z - .650)
+    fd = where(lambda V: (V[:, 0] > 1.85) & (V[:, 1] > .60) & (V[:, 2] > .36) & (V[:, 2] < .68), fenda); B = refine(B, fd, F, 2, .0035)
+    ab, B = split(B, where(cm, lambda V: np.maximum(np.maximum(-cortina2(fs(V), V[:, 2]), cortina(fs(V), V[:, 2])), np.maximum(.374 - V[:, 2], V[:, 2] - .666))), F)          # os mesmos pontos da chapa: não se vê onde a aba começa
+    a, B, _ = cut(B, fd, 0, 0); skin(weld(a, ab), 'Under', 'Under', -.0045, 0); ABA_ = aba_do_canto(ab)
     # portas
     PF_, PB_, PT_ = xz(K.pf)[1:-1], xz(K.pb_)[1:-1], xz(K.pt)[1:]; xf0 = PF_[-1][0] - .003
     f1 = np.concatenate([[(.84, 1.055)], sp([(.898, 1.0315)] + PF_ + [(xf0, float(ZS(xf0)) - .004)]), [(-.246, .24)], sp([(-.247, float(ZS(-.247)) - .004)] + PB_[::-1] + [(-.317, 1.100)]), [(-.34, 1.16), (.60, 1.12), (.80, 1.07)]])
@@ -104,7 +111,7 @@ def build(h=.027):
     for f, n, h_ in ((f1, 'front', HF), (f2, 'rear', HT)):
         a, B, j = cut(B, flat2(f, (0, 2), side)); J.append(j); k, a, j2 = cut(a, flat2(sp(h_, closed=True, corners=tuple(range(11))), (0, 2), side), .001, 2); J.append(j2); skin(k, 'Friso', 'Friso', .0015, .006); skin(a, (f'Paint_{n}L', f'Paint_{n}R'), 'Paint'); DR.append(split(a, lambda V: V[:, 2] - .90, F)[1])
     # câmara do guarda-lamas
-    a, B, j = cut(B, flat2(sp([(1.146, .8515), (.989, .8545), (.990, .846), (1.078, .799), (1.097, .7955), (1.110, .801)], closed=True, corners=(0, 1, 3)), (0, 2), side), .001, 2); J.append(j); skin(a, 'Gloss', 'Gloss', -.003, .01)
+    a, B, j = cut(B, flat2(sp([(1.146, .8515), (.989, .8545), (.990, .846), (1.078, .799), (1.097, .7955), (1.110, .801)], closed=True, corners=(0, 1, 3)), (0, 2), side), .001, 2); J.append(j); S.camara(a, S.Lateral(*LATERAL))
     # farolim, calha e reflector
     tm = lambda V: (V[:, 0] < -1.80) & (V[:, 2] > .90) & (V[:, 2] < 1.16); n = len(LAMP); LP = np.concatenate([sp(LAMP[:10]), np.array(LAMP[10:15]), sp(LAMP[15:] + LAMP[:1])[:-1]]); a, B, j = cut(B, area(LP, TD, tm), .0012, 2); J.append(j); back(a, .072, 'Under')          # fundo escuro: sem ele via-se o vermelho por dentro do carro (Diogo, 26/12/2026)
     C0 = np.concatenate([sp(CALHA[:9]), np.array(CALHA[9:14]), sp(CALHA[14:] + CALHA[:1])[:-1]]); boca, a, _ = cut(a, area(C0, TD, tm), 0, 2)
@@ -114,10 +121,11 @@ def build(h=.027):
     ci = [(-2.148, .700, 1.092), (-2.152, .728, 1.062), (-2.149, .750, 1.015), (-2.142, .764, .963), (-2.182, .730, .985), (-2.186, .716, 1.022), (-2.188, .693, 1.061), (-2.222, .638, 1.0805), (-2.255, .54, 1.083), (-2.255, .54, 1.092), (-2.215, .60, 1.095)]; s_, a, _ = cut(a, area(sp(ci, closed=True, corners=(0, 3, 4, 8, 9)), TD, tm), 0, 1); skin(s_, 'TailLight', 'TailLight', -.0004, .002)
     skin(a, 'Lamp', 'Lamp', 0, .012); calha(boca)
     # juntas: capô/para-choques à frente, mala e para-choques atrás
-    GU = [(1.826, .857, .832), (1.772, .866, .841), (1.711, .884, .8425), (1.672, .897, .834), (1.628, .915, .8115), (1.585, .930, .785)]; MA = [(-1.6885, .59, 1.3315), (-1.758, .592, 1.301), (-1.836, .596, 1.266), (-1.902, .606, 1.232), (-1.945, .622, 1.206), (-1.998, .657, 1.168), (-2.045, .695, 1.134), (-2.089, .727, 1.102)]
+    _t = np.array(K.farol[7]) + np.linspace(-.12, .12, 2401)[:, None] * np.array([.90, .40, .30]) / np.linalg.norm([.90, .40, .30]); PF_ = _t[int(np.argmax(np.diff(np.sign(F(_t))) != 0))]          # ponta do farol na chapa: a junta nasce mesmo nela, seja qual for a forma
+    GU = [tuple(PF_ + (PF_ - [1.772, .872, .8455]) * .06), tuple(PF_), (1.772, .872, .8455), (1.711, .884, .8425), (1.672, .897, .834), (1.628, .915, .8115), (1.585, .930, .785)]; MA = [(-1.6885, .59, 1.3315), (-1.758, .592, 1.301), (-1.836, .596, 1.266), (-1.902, .606, 1.232), (-1.945, .622, 1.206), (-1.998, .657, 1.168), (-2.045, .695, 1.134), (-2.089, .727, 1.102)]
     TJ = [(-2.121, .778, .949), (-2.112, .791, .885), (-2.099, .809, .815), (-2.085, .824, .754), (-2.071, .834, .726), (-2.042, .846, .7095), (-1.96, .866, .700), (-1.888, .883, .693), (-1.78, .91, .686)]; ML = [(-2.247, .617, .956), (-2.280, .612, .843), (-2.301, .604, .764), (-2.319, .599, .700), (-2.322, .593, .664), (-2.327, .590, .608)]
     yq = np.linspace(.518, .606, 9); RQ = project(F, np.c_[XJL(yq), yq, 1.49 - 7. * np.maximum(yq - .53, 0) ** 1.75], 6)          # a mesma linha, na chapa
-    for L, d, m in ((GU, (.2, .8, .6), lambda V: (V[:, 0] > 1.55) & (V[:, 0] < 1.85) & (V[:, 1] > .8) & (V[:, 2] > .76)), (MA, (-.4, .5, .8), lambda V: (V[:, 0] < -1.64) & (V[:, 2] > 1.08)), (TJ, (-.6, .8, .1), lambda V: (V[:, 0] < -1.7) & (V[:, 1] > .72) & (V[:, 2] < .97) & (V[:, 2] > .66)), (ML, (-1, .3, .05), lambda V: (V[:, 0] < -2.1) & (V[:, 1] < .70) & (V[:, 2] < .98)), (RQ, (0, .5, .9), lambda V: (np.abs(V[:, 0] + 1.31) < .07) & (V[:, 2] > 1.40))):
+    for L, d, m in ((GU, (.2, .8, .6), lambda V: (V[:, 0] > 1.55) & (V[:, 0] < 1.87) & (V[:, 1] > .8) & (V[:, 2] > .76)), (MA, (-.4, .5, .8), lambda V: (V[:, 0] < -1.64) & (V[:, 2] > 1.08)), (TJ, (-.6, .8, .1), lambda V: (V[:, 0] < -1.7) & (V[:, 1] > .72) & (V[:, 2] < .97) & (V[:, 2] > .66)), (ML, (-1, .3, .05), lambda V: (V[:, 0] < -2.1) & (V[:, 1] < .70) & (V[:, 2] < .98)), (RQ, (0, .5, .9), lambda V: (np.abs(V[:, 0] + 1.31) < .07) & (V[:, 2] > 1.40))):
         j, B = seam(B, sp(L), d, m); J.append(j)
     # para-choques de trás: canto e moldura pretos, painel recuado, refletores
     bm = lambda V: (V[:, 0] < -1.80) & (V[:, 2] < .68); pr = np.concatenate([sp(PRETO, corners=(3,)), [(-2.408, -.15, .624), (-2.35, -.15, .05), (-1.86, .87, .05)]]); a, B, _ = cut(B, area(pr, TD, bm), .0008, 2)
@@ -137,7 +145,14 @@ def build(h=.027):
     yc, zc = -abs(K.gancho[0][1]), K.gancho[0][2]; t = np.linspace(0, 2 * np.pi, 49); A_ = []
     for r in (.0266, .0286): y, z = yc + r * np.cos(t), zc + r * np.sin(t); q = np.stack([sfx(y, z), y, z], 1); A_.append(q + nrm(q) * .0004)
     grid(np.array(A_), 'Gap', 'Gap', (1, 0, 0), (1,))
-    u, B = split(B, lambda V: nrm(V)[:, 2] + .80); skin(u, 'Under', 'Under', 0, 0); skin(B, 'Paint_body', 'Paint', 0, .014)
+    u, B = split(B, lambda V: nrm(V)[:, 2] + .80); skin(u, 'Under', 'Under', 0, 0)
+    from scipy.spatial import cKDTree
+    kd = cKDTree(ABA_.V); nF = S.nrm
+    def nA(V, e=4e-4):          # na aba as normais são as da chapa de fora
+        N = nF(V, e); m = kd.query(V)[0] < 1e-6
+        if m.any(): g = grad(F0, V[m], e); N[m] = g / np.linalg.norm(g, axis=1, keepdims=True)
+        return N
+    S.nrm = nA; skin(weld(B, ABA_), 'Paint_body', 'Paint', 0, .014); S.nrm = nF          # soldada à chapa: em peças separadas a compressão abria uma linha entre as duas
     for j in J: back(j, .010, 'Gap')
     # forro por dentro (pilares, tejadilho, portas) para não se ver através da chapa
     _, I = split(B, lambda V: V[:, 2] - np.where(V[:, 0] > -1.95, .94, 1.12), F); I, _ = split(I, lambda V: V[:, 0] - 1.06, F); _, I = split(I, lambda V: V[:, 0] + 2.24, F); skin(I, 'x', 'x', 0, 0, ('interior', .022))
@@ -145,6 +160,21 @@ def build(h=.027):
     OUT.pop(('x', 'x'), None)
     for A, cx in ((AFi, WB), (ARi, -WB)): forro(A, cx)          # forro das cavas
     return {k: (lambda o: (np.concatenate([p[0] for p in v]), np.concatenate([p[1] + a for p, a in zip(v, o)]), np.concatenate([p[2] for p in v])))(np.cumsum([0] + [len(p[0]) for p in v])) for k, v in OUT.items()}
+def aba_do_canto(ab):
+    """aba do canto do para-choques: segue a chapa de fora (F0), passa por cima da entrada de ar e acaba na linha da reentrância, com a beira redonda"""
+    L = spline(CORT, 40); L = L[(L[:, 1] < .672)]; L = L[:np.argmax(L[:, 1] < .368)]; L = path(L, 150); t = np.gradient(L, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); m = np.stack([t[:, 1], -t[:, 0]], 1); m *= np.sign((m * ([.7, .50] - L)).sum(1))[:, None]; w = ABA(L[:, 1])          # m: para dentro da reentrância
+    def chapa(q):
+        lo, hi = np.full(len(q), .60), np.full(len(q), 1.35); P = lambda r: np.c_[1.5 + r * np.cos(q[:, 0]), r * np.sin(q[:, 0]), q[:, 1]]
+        for _ in range(40): r = (lo + hi) / 2; i = F0(P(r)) < 0; lo = np.where(i, r, lo); hi = np.where(i, hi, r)
+        return P(lo)
+    def normal(V): g = grad(F0, V); return g / np.linalg.norm(g, axis=1, keepdims=True)
+    v = chapa(np.c_[ang(ab.V[:, 0], ab.V[:, 1], 1), ab.V[:, 2]]); v = np.where((np.linalg.norm(v - ab.V, axis=1) < .0003)[:, None], ab.V, v); aba = Mesh(v, ab.F)          # onde as duas chapas coincidem os pontos têm de ser os mesmos, senão não soldam
+    p = chapa(L); n = normal(p); V, N = [p], [n]; b = np.gradient(p, axis=0); b = np.cross(b, n); b /= np.linalg.norm(b, axis=1, keepdims=True); b *= np.sign((b * (chapa(L + m * .004) - p)).sum(1))[:, None]          # b: para fora da beira da aba
+    for c in (30, 60, 90): c = np.radians(c); V.append(p + (b * np.sin(c) - n * (1 - np.cos(c))) * .0016); N.append(n * np.cos(c) + b * np.sin(c))
+    V.append(V[-1] - n * .0035); N.append(b); q = V[-1]; V, N = np.array(V), np.array(N); r, k = V.shape[:2]; i = np.arange(r * k).reshape(r, k); T = np.concatenate([np.stack([i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, 1:].ravel()], 1), np.stack([i[:-1, :-1].ravel(), i[1:, 1:].ravel(), i[1:, :-1].ravel()], 1)])
+    V, N = V.reshape(-1, 3), N.reshape(-1, 3); T = T if (fnorm(V, T) * N[T].mean(1)).sum() > 0 else T[:, ::-1]; put('Paint_body', 'Paint', V, T, N)
+    grid(np.array([q, q - n * .002 - b * np.maximum(w, .002)[:, None]]), 'Under', 'Under', -n.mean(0))          # por baixo da aba: preto
+    return aba
 def caixa(DS):
     """interior das luzes de baixo: paredes escuras e três módulos prateados, como se vê pela tampa transparente"""
     at = lambda L, u: path(L, 101)[int(round(u * 100))]; T, Bt = np.array(DS[:4]), np.array([DS[7], DS[6], DS[5]]); T, Bt = project(F, T, 4), project(F, Bt, 4); n = nrm(np.r_[T, Bt]).mean(0); n /= np.linalg.norm(n); us = np.linspace(0, 1, 13)
